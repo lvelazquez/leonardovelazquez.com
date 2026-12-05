@@ -2,6 +2,7 @@
   <div class="background" :class="{ loaded: isLoaded }" aria-hidden="true">
     <video
       ref="video"
+      crossorigin="anonymous"
       :poster="`${config.cloudinaryUrl}video/upload/f_auto,q_auto/lakehi.jpg`"
       preload="auto"
       loop
@@ -14,6 +15,7 @@
         type="video/mp4"
       />
     </video>
+    <canvas v-if="trailEnabled" v-show="trailActive" ref="canvas"></canvas>
     <div class="scrim"></div>
   </div>
 </template>
@@ -22,13 +24,39 @@
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import config from '../config'
 import { prefersReducedMotion } from '../lib/motion'
+import { PixelTrail } from '../lib/pixelTrail'
 
 const props = defineProps<{ isPlaying: boolean }>()
 const emit = defineEmits<{ 'is-ready': [] }>()
 
 const video = ref<HTMLVideoElement | null>(null)
+const canvas = ref<HTMLCanvasElement | null>(null)
 const isLoaded = ref(false)
+// Mouse/pen only, and never for visitors who asked for less motion.
+const trailEnabled = ref(
+  typeof window !== 'undefined' &&
+    window.matchMedia('(pointer: fine)').matches &&
+    !prefersReducedMotion()
+)
+const trailActive = ref(false)
+let trail: PixelTrail | null = null
 let fallbackTimer: ReturnType<typeof setTimeout> | undefined
+
+/** Start the pixel trail once the video has a frame; fall back to the plain video on any failure. */
+function startTrail() {
+  const el = video.value
+  if (!trailEnabled.value || trail || !el || !canvas.value) return
+  try {
+    trail = new PixelTrail(canvas.value, el)
+    trail.renderOnce() // throws if the video can't be read (missing CORS)
+    trailActive.value = true
+    trail.wake()
+  } catch {
+    trail?.destroy()
+    trail = null
+    trailEnabled.value = false
+  }
+}
 
 function ready() {
   if (isLoaded.value) return
@@ -42,21 +70,42 @@ function setPlaying(playing: boolean) {
   // Reduced motion: show the still poster frame and never start playback.
   if (!playing || prefersReducedMotion()) el.pause()
   else el.play().catch(() => {}) // autoplay can be blocked by the browser; the poster stays visible
+  trail?.wake()
 }
 
 watch(() => props.isPlaying, setPlaying)
 
+/** If the CORS request fails, drop the effect and reload the video the plain way. */
+function onCorsError() {
+  const el = video.value
+  if (!el || !el.crossOrigin) return
+  trail?.destroy()
+  trail = null
+  trailEnabled.value = false
+  trailActive.value = false
+  el.removeAttribute('crossorigin')
+  el.load()
+  setPlaying(props.isPlaying)
+}
+
 onMounted(() => {
   const el = video.value
   if (!el) return
+  // <source> errors don't bubble, so listen in the capture phase.
+  el.addEventListener('error', onCorsError, true)
   if (el.readyState >= el.HAVE_FUTURE_DATA || prefersReducedMotion()) ready()
   else el.addEventListener('canplay', ready, { once: true })
   fallbackTimer = setTimeout(ready, 4000)
+  if (el.readyState >= el.HAVE_CURRENT_DATA) startTrail()
+  else el.addEventListener('loadeddata', startTrail, { once: true })
 })
 
 onBeforeUnmount(() => {
   clearTimeout(fallbackTimer)
   video.value?.removeEventListener('canplay', ready)
+  video.value?.removeEventListener('loadeddata', startTrail)
+  video.value?.removeEventListener('error', onCorsError, true)
+  trail?.destroy()
 })
 </script>
 
@@ -74,7 +123,8 @@ onBeforeUnmount(() => {
   opacity: 1;
 }
 
-video {
+video,
+canvas {
   position: absolute;
   inset: 0;
   width: 100%;
