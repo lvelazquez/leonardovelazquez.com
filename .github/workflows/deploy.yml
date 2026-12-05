@@ -21,6 +21,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          # Always resolve from the public registry, as apeirodom does.
+          registry-url: 'https://registry.npmjs.org'
 
       - run: npm ci
       - run: npm test

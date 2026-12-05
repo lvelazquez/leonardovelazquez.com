@@ -38,7 +38,6 @@ npm run dev:server   # optional: contact-form API on http://localhost:3001
 | `npm run typecheck`                   | `vue-tsc --noEmit` over the app, server and tests  |
 | `npm run format` / `format:check`     | Prettier                                           |
 | `npm start`                           | Run the Express server (serves `dist/` + API)      |
-| `npm run deploy`                      | Publish `dist/` to the `gh-pages` branch           |
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, tests and build on Node 22 and 24.
 
