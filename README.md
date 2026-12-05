@@ -47,6 +47,10 @@ Every push to `master` builds the site and publishes `dist/` to Cloudflare Pages
 a mailto link plus LinkedIn and GitHub. Attach `leonardovelazquez.com` under the Pages project's
 Custom domains in the Cloudflare dashboard.
 
+Every other branch gets a preview via `.github/workflows/preview.yml`, served at
+`https://<branch>.leonardovelazquez.pages.dev` (slashes in the name become hyphens) and marked
+`noindex`. Push to the `dev` branch to update `https://dev.leonardovelazquez.com`.
+
 ## Accessibility and motion
 
 Skip link, landmarks, a single `h1`, visible focus rings, keyboard-operable
