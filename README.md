@@ -40,7 +40,7 @@ npm run dev:server   # optional: contact-form API on http://localhost:3001
 | `npm start`                           | Run the Express server (serves `dist/` + API)      |
 | `npm run deploy`                      | Publish `dist/` to the `gh-pages` branch           |
 
-CI is provided as a template, `docs/workflows/ci.yml` (lint, format check, typecheck, tests, build on Node 22 and 24). It lives in `docs/` only because the token used to prepare this branch could not create files under `.github/workflows/`; to enable it run `mkdir -p .github/workflows && git mv docs/workflows/*.yml .github/workflows/`.
+CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, tests and build on Node 22 and 24.
 
 ## The `server/` directory
 
@@ -61,15 +61,10 @@ Without credentials the endpoint answers `503` and the form shows the mailto fal
 
 ## Deploying
 
-```sh
-npm run build
-npm start            # Express serves dist/ and the contact API; put it behind your host of choice
-```
-
-Static hosting also works, but without the Express server the contact form falls back to the
-mailto link. `docs/workflows/deploy.yml` is a manual GitHub Pages deploy (set Pages source to
-"GitHub Actions"); pass the public base path, `/` for a custom domain or `/leonardovelazquez.com/`
-for the default project URL. The router is base-path aware (`BASE_PATH` at build time).
+Every push to `master` builds the site and publishes `dist/` to Cloudflare Pages (project
+`leonardovelazquez`) via `.github/workflows/deploy.yml`. The repository needs two Actions secrets,
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Cloudflare Pages is static, so the contact form
+uses its mailto fallback; `npm start` still runs the Express server if you host it elsewhere.
 
 ## Accessibility and motion
 
