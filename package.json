@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Professional portfolio site: a Vue 3 + Vite single-page app with a small Express contact-form server.",
+  "description": "Professional portfolio site: a Vue 3 + Vite single-page app deployed to Cloudflare Pages.",
   "homepage": "https://leonardovelazquez.com",
   "repository": {
     "type": "git",
@@ -12,10 +12,8 @@
   "author": "Leonardo Velázquez",
   "scripts": {
     "dev": "vite",
-    "dev:server": "tsx watch server/index.ts",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
-    "start": "tsx server/index.ts",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -25,20 +23,12 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "compression": "^1.8.2",
-    "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "nodemailer": "^10.6.1",
-    "tsx": "^4.23.15",
     "vue": "^3.5.46",
     "vue-scrollto": "^2.20.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
-    "@types/compression": "^1.8.1",
-    "@types/express": "^5.0.6",
     "@types/node": "^22.20.5",
-    "@types/nodemailer": "^8.0.2",
     "@vitejs/plugin-vue": "^6.0.11",
     "@vue/test-utils": "^2.6.0",
     "eslint": "^9.39.5",
