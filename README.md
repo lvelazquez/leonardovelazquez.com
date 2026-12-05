@@ -66,6 +66,10 @@ Every push to `master` builds the site and publishes `dist/` to Cloudflare Pages
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Cloudflare Pages is static, so the contact form
 uses its mailto fallback; `npm start` still runs the Express server if you host it elsewhere.
 
+Every other branch gets a preview via `.github/workflows/preview.yml`, served at
+`https://<branch>.leonardovelazquez.pages.dev` (slashes in the name become hyphens) and marked
+`noindex`. Push to the `dev` branch to update `https://dev.leonardovelazquez.com`.
+
 ## Accessibility and motion
 
 Skip link, landmarks, a single `h1`, labelled form fields, visible focus rings, keyboard-operable

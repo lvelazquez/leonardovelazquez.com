@@ -1,0 +1,47 @@
+name: Preview deploy
+
+# Every branch except master gets its own Cloudflare Pages preview:
+#   https://<branch>.leonardovelazquez.pages.dev
+# (slashes and other symbols in the branch name become hyphens).
+# The `dev` branch is the one mapped to dev.leonardovelazquez.com.
+
+on:
+  push:
+    branches-ignore: [master, gh-pages]
+  workflow_dispatch:
+
+concurrency:
+  group: preview-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          BASE_PATH: /
+
+      # Keep previews (including dev.leonardovelazquez.com) out of search results,
+      # so they never compete with the production site.
+      - name: Mark the preview as noindex
+        run: |
+          printf '\n/*\n  X-Robots-Tag: noindex\n' >> dist/_headers
+
+      - name: Deploy preview to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=leonardovelazquez --branch=${{ github.ref_name }}
