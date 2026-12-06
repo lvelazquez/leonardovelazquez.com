@@ -45,7 +45,8 @@ void main() {
 
   // One mask read per tile decides how far that tile breaks up.
   vec2 tileCenter = (floor(px / uTile) + 0.5) * uTile;
-  float m = texture2D(uMask, tileCenter / uRes).a;
+  // The mask canvas is uploaded top row first, while gl pixels count from the bottom.
+  float m = texture2D(uMask, vec2(tileCenter.x / uRes.x, 1.0 - tileCenter.y / uRes.y)).a;
 
   // 0..4 levels: none, then blocks of tile/8, tile/4, tile/2, tile.
   float level = floor(clamp(m, 0.0, 0.999) * 5.0);
