@@ -136,7 +136,7 @@ export class PixelTrail {
     private video: HTMLVideoElement,
     options: PixelTrailOptions = {}
   ) {
-    this.opts = { tile: 48, radius: 90, fade: 0.03, style: 'chalk', ...options }
+    this.opts = { tile: 72, radius: 190, fade: 0.03, style: 'chalk', ...options }
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false })
     const ctx = this.mask.getContext('2d')
     if (!gl || !ctx) throw new Error('WebGL unavailable')
