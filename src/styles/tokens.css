@@ -39,14 +39,18 @@
   --color-focus-halo: var(--palette-white);
   --color-on-media: var(--palette-white);
   --color-media-fallback: var(--palette-night);
-  --color-scrim: rgb(0 0 0 / 0.4);
+  --color-scrim: rgb(0 0 0 / 0.2);
   --color-scrim-strong: rgb(34 34 34 / 0.95);
   --color-hover-wash: rgb(255 255 255 / 0.15);
   --color-caption-wash: rgb(255 255 255 / 0.8);
   --color-control-surface: rgb(255 255 255 / 0.85);
   --color-loader-from: var(--palette-loader-blue);
   --color-loader-to: var(--palette-loader-dark);
-  --color-shadow: rgb(51 51 51 / 0.25);
+  --color-shadow-on-media: rgb(0 0 0 / 0.6);
+  /* Soft shadows that keep light content readable over the video. */
+  --text-shadow-on-media:
+    0 1px 2px var(--color-shadow-on-media), 0 0 1rem var(--color-shadow-on-media);
+  --filter-shadow-on-media: drop-shadow(0 1px 4px var(--color-shadow-on-media));
 
   /* ---- Space ---- */
   --space-1: 0.25rem;

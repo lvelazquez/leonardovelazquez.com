@@ -313,6 +313,7 @@ onBeforeUnmount(() => clearTimeout(stepTimer))
   border: none;
   color: var(--palette-ink);
   background-color: var(--color-control-surface);
+  text-shadow: none;
   cursor: pointer;
   &.carousel-left {
     left: 0;

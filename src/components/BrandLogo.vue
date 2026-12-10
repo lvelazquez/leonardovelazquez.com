@@ -24,11 +24,12 @@ withDefaults(
   color: var(--color-on-media);
   svg {
     fill: var(--color-on-media);
-    filter: drop-shadow(2px 2px 50px var(--color-shadow));
+    filter: var(--filter-shadow-on-media);
   }
 }
 .black-logo {
   color: var(--color-on-surface);
+  text-shadow: none;
   svg {
     fill: var(--color-on-surface);
   }
@@ -47,7 +48,7 @@ withDefaults(
     line-height: 0.75;
     margin: 0;
     letter-spacing: var(--tracking-wide);
-    text-shadow: 2px 2px 50px var(--color-shadow);
+    text-shadow: var(--text-shadow-on-media);
     span:first-child {
       margin-bottom: 0.1em;
     }

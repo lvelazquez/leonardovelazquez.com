@@ -142,6 +142,7 @@ function onClose() {
     text-align: left;
     text-transform: uppercase;
     color: var(--palette-ink-soft);
+    text-shadow: none;
     background: var(--color-caption-wash);
     opacity: 0;
     transition: opacity var(--motion-exit);

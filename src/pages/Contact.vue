@@ -28,6 +28,7 @@
 #contact {
   color: var(--color-on-surface);
   background-color: var(--color-surface);
+  text-shadow: none;
   padding-bottom: var(--space-10);
 }
 

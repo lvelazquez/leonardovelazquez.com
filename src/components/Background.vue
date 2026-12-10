@@ -147,7 +147,7 @@ canvas {
   object-fit: cover;
 }
 
-/* Keeps light text readable over bright frames of the video (WCAG AA). */
+/* A light dim; text over the video also carries --text-shadow-on-media. */
 .scrim {
   position: absolute;
   inset: 0;

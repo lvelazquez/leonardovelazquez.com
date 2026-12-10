@@ -46,6 +46,7 @@ const items: { id: SectionId; label: string }[] = [
 
 .intro {
   color: var(--color-on-media);
+  text-shadow: var(--text-shadow-on-media);
   height: 100vh;
   height: 100svh;
 }
