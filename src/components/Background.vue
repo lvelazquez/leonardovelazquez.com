@@ -10,21 +10,22 @@
       playsinline
       tabindex="-1"
     >
-      <source
-        :src="videoSrc"
-        type="video/mp4"
-      />
+      <source :src="videoSrc" type="video/mp4" />
     </video>
     <canvas v-if="trailEnabled" v-show="trailActive" ref="canvas"></canvas>
     <div class="scrim"></div>
   </div>
+  <trail-tuner v-if="tuning && trailActive" :initial-style="wantedStyle" @change="applyTuning" />
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import config from '../config'
 import { prefersReducedMotion } from '../lib/motion'
-import { PixelTrail, TRAIL_STYLES, type TrailStyle } from '../lib/pixelTrail'
+import { PixelTrail, TRAIL_STYLES, TRAIL_DEFAULTS, type PixelTrailOptions } from '../lib/pixelTrail'
+
+// Loaded only when asked for, so ordinary visitors never download it.
+const TrailTuner = defineAsyncComponent(() => import('./TrailTuner.vue'))
 
 const props = defineProps<{ isPlaying: boolean }>()
 const emit = defineEmits<{ 'is-ready': [] }>()
@@ -45,6 +46,11 @@ const trailEnabled = ref(
 )
 const trailActive = ref(false)
 let trail: PixelTrail | null = null
+// Read up front: scrolling rewrites the URL and drops the query.
+const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search)
+// ?trail=frost|chalk|bone|snow compares the looks; ?tune opens the parameter panel.
+const wantedStyle = TRAIL_STYLES.find(s => s === query.get('trail'))
+const tuning = query.has('tune')
 let fallbackTimer: ReturnType<typeof setTimeout> | undefined
 
 /** Start the pixel trail once the video has a frame; fall back to the plain video on any failure. */
@@ -52,10 +58,7 @@ function startTrail() {
   const el = video.value
   if (!trailEnabled.value || trail || !el || !canvas.value) return
   try {
-    // ?trail=frost|chalk|bone|snow lets you compare the looks; chalk is the default.
-    const wanted = new URLSearchParams(location.search).get('trail')
-    const style = TRAIL_STYLES.find((s) => s === wanted) ?? 'chalk'
-    trail = new PixelTrail(canvas.value, el, { style: style satisfies TrailStyle })
+    trail = new PixelTrail(canvas.value, el, { style: wantedStyle ?? TRAIL_DEFAULTS.style })
     trail.renderOnce() // throws if the video can't be read (missing CORS)
     trailActive.value = true
     trail.wake()
@@ -64,6 +67,10 @@ function startTrail() {
     trail = null
     trailEnabled.value = false
   }
+}
+
+function applyTuning(options: PixelTrailOptions) {
+  trail?.update(options)
 }
 
 function ready() {

@@ -23,6 +23,7 @@ uniform sampler2D uMask;
 uniform vec2 uRes;       // canvas size in device pixels
 uniform vec2 uVideoSize; // intrinsic video size
 uniform float uTile;     // tile size in device pixels (largest block)
+uniform float uLevels;   // how many block sizes, each half the one above
 uniform float uStyle;    // 0 frost, 1 chalk, 2 bone, 3 snow
 varying vec2 vUv;
 
@@ -49,13 +50,13 @@ void main() {
   // The mask canvas is uploaded top row first, while gl pixels count from the bottom.
   float m = texture2D(uMask, vec2(tileCenter.x / uRes.x, 1.0 - tileCenter.y / uRes.y)).a;
 
-  // 0..4 levels: none, then blocks of tile/8, tile/4, tile/2, tile.
-  float level = floor(clamp(m, 0.0, 0.999) * 5.0);
+  // Level 0 is the clean image; levels 1..uLevels double the block up to the tile.
+  float level = floor(clamp(m, 0.0, 0.999) * (uLevels + 1.0));
   if (level < 1.0) {
     gl_FragColor = vec4(video(vUv), 1.0);
     return;
   }
-  float block = uTile / pow(2.0, 4.0 - level);
+  float block = uTile / pow(2.0, uLevels - level);
   vec2 cell = floor(px / block);
   vec2 center = (cell + 0.5) * block;
   vec3 color = video(center / uRes);
@@ -63,7 +64,8 @@ void main() {
   // Posterize brightness only, so each block keeps the colour ratios of the
   // video. Quantizing every channel separately splits the cool blue-greys of
   // the lake into blue and purple bands (the old iridescence).
-  float steps = mix(12.0, 5.0, level / 4.0);
+  float k = level / uLevels; // finest blocks .. 1 (largest)
+  float steps = mix(12.0, 5.0, k);
   float l = dot(color, vec3(0.299, 0.587, 0.114));
   float ql = floor(l * steps + 0.5) / steps;
   color = clamp(color * (ql / max(l, 0.02)), 0.0, 1.0);
@@ -71,7 +73,6 @@ void main() {
 
   vec2 f = fract(px / block);
   float edge = min(step(f.x, 1.0 / block) + step(f.y, 1.0 / block), 1.0);
-  float k = level / 4.0; // 0.25 (finest blocks) .. 1 (largest)
   vec3 white = vec3(1.0);
 
   if (uStyle < 0.5) {
@@ -104,12 +105,38 @@ export const TRAIL_STYLES: readonly TrailStyle[] = ['frost', 'chalk', 'bone', 's
 export interface PixelTrailOptions {
   /** Largest block size in CSS pixels. */
   tile?: number
+  /** Number of block sizes; the smallest is tile / 2^(levels - 1). */
+  levels?: number
   /** Trail brush radius in CSS pixels. */
   radius?: number
+  /** Opacity of each brush stamp (0..1): how quickly the trail reaches the largest block. */
+  strength?: number
   /** Fraction of the trail removed per 60fps frame (0..1); scaled to the real frame time. */
   fade?: number
   /** How the broken-up blocks are coloured. */
   style?: TrailStyle
+}
+
+export const TRAIL_DEFAULTS: Readonly<Required<PixelTrailOptions>> = {
+  tile: 72,
+  levels: 4,
+  radius: 190,
+  strength: 0.55,
+  fade: 0.03,
+  style: 'chalk',
+}
+
+const MIN_BLOCK = 2 // CSS pixels; anything finer just looks like the clean video
+const MAX_LEVELS = 8
+
+/** Most block sizes a tile can be halved into before they stop being visible. */
+export function maxLevels(tile: number): number {
+  return Math.min(MAX_LEVELS, Math.max(1, Math.floor(Math.log2(tile / MIN_BLOCK)) + 1))
+}
+
+/** Smallest block, in CSS pixels, for a tile split into `levels` sizes. */
+export function smallestBlock(tile: number, levels: number): number {
+  return tile / 2 ** (Math.min(levels, maxLevels(tile)) - 1)
 }
 
 const MASK_SCALE = 1 / 8 // the mask only needs to be coarse
@@ -136,7 +163,7 @@ export class PixelTrail {
     private video: HTMLVideoElement,
     options: PixelTrailOptions = {}
   ) {
-    this.opts = { tile: 72, radius: 190, fade: 0.03, style: 'chalk', ...options }
+    this.opts = { ...TRAIL_DEFAULTS, ...options }
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false })
     const ctx = this.mask.getContext('2d')
     if (!gl || !ctx) throw new Error('WebGL unavailable')
@@ -145,7 +172,7 @@ export class PixelTrail {
 
     this.program = link(gl, VERTEX, FRAGMENT)
     gl.useProgram(this.program)
-    for (const name of ['uVideo', 'uMask', 'uRes', 'uVideoSize', 'uTile', 'uStyle'])
+    for (const name of ['uVideo', 'uMask', 'uRes', 'uVideoSize', 'uTile', 'uLevels', 'uStyle'])
       this.uniforms[name] = gl.getUniformLocation(this.program, name)
 
     const buf = gl.createBuffer()
@@ -169,6 +196,12 @@ export class PixelTrail {
   /** Draw one frame. Throws a SecurityError if the video is cross-origin without CORS. */
   renderOnce() {
     this.draw()
+  }
+
+  /** Change parameters on a running trail. */
+  update(options: PixelTrailOptions) {
+    Object.assign(this.opts, options)
+    this.wake()
   }
 
   /** Keep rendering while the video plays; when paused, only while a trail is fading. */
@@ -223,7 +256,7 @@ export class PixelTrail {
       const x = from.x + ((p.x - from.x) * i) / stamps
       const y = from.y + ((p.y - from.y) * i) / stamps
       const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-      g.addColorStop(0, 'rgba(0,0,0,0.55)')
+      g.addColorStop(0, `rgba(0,0,0,${this.opts.strength})`)
       g.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = g
       ctx.fillRect(x - r, y - r, r * 2, r * 2)
@@ -259,6 +292,8 @@ export class PixelTrail {
     gl.uniform2f(this.uniforms.uRes, this.canvas.width, this.canvas.height)
     gl.uniform2f(this.uniforms.uVideoSize, video.videoWidth, video.videoHeight)
     gl.uniform1f(this.uniforms.uTile, this.opts.tile * this.dpr)
+    const levels = Math.min(this.opts.levels, maxLevels(this.opts.tile))
+    gl.uniform1f(this.uniforms.uLevels, levels)
     gl.uniform1f(this.uniforms.uStyle, TRAIL_STYLES.indexOf(this.opts.style))
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }

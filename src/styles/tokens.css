@@ -63,9 +63,13 @@
   --space-hairline: 1px;
   --size-touch: 2.75rem;
   --size-navbar: 4rem;
+  --size-panel: 18rem;
   --radius-sm: 5px;
   --radius-md: 6px;
   --radius-pill: 999px;
+
+  /* ---- Layers ---- */
+  --layer-debug: 1500; /* above the navbar, below the skip link */
 
   /* ---- Type ---- */
   --font-display: Montserrat, 'Helvetica Neue', Helvetica, Arial, sans-serif;

@@ -1,0 +1,29 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { TRAIL_DEFAULTS, maxLevels, smallestBlock } from '../src/lib/pixelTrail'
+import { loadTuning, saveTuning } from '../src/lib/trailTuning'
+
+describe('block sizes', () => {
+  it('keeps the default range of 9px to 72px', () => {
+    expect(smallestBlock(TRAIL_DEFAULTS.tile, TRAIL_DEFAULTS.levels)).toBe(9)
+  })
+  it('never halves below 2px', () => {
+    expect(maxLevels(72)).toBe(6)
+    expect(smallestBlock(8, 8)).toBe(2)
+  })
+})
+
+describe('tuning storage', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('round-trips the saved values', () => {
+    const params = { ...TRAIL_DEFAULTS, tile: 40, style: 'bone' as const }
+    saveTuning(params)
+    expect(loadTuning()).toEqual(params)
+  })
+  it('ignores corrupt or out-of-type values', () => {
+    localStorage.setItem('trail-tuning', '{"tile":"big","style":"neon","radius":-1}')
+    expect(loadTuning()).toEqual(TRAIL_DEFAULTS)
+    localStorage.setItem('trail-tuning', 'null')
+    expect(loadTuning()).toEqual(TRAIL_DEFAULTS)
+  })
+})
