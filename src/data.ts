@@ -9,7 +9,11 @@ export interface ProjectData {
   backgroundColor: string
   title: string
   description: string
-  type: string
+  /** Short label for the grid tile; part of `title`. */
+  name: string
+  /** CSS object-position for the cropped tile; defaults to top centre. */
+  thumbFocus?: string
+  tags: string[]
   url: string
   images: ProjectImage[]
 }
@@ -17,13 +21,15 @@ export interface ProjectData {
 const projectsData: Record<string, ProjectData> = {
   unwomen: {
     thumb: 'th_uw.jpg',
+    thumbFocus: 'top left',
     thumbWidth: '1080',
     thumbHeight: '660',
     backgroundColor: '#000000',
     title: 'UN Women HeforShe.org',
     description:
       "Styled reusable SASS modules for a campaign for promoting gender equality in the workforce by United Nation's Women",
-    type: 'html/css/js',
+    name: 'UN Women',
+    tags: ['Sass', 'HTML'],
     url: 'http://www.heforshe.org',
     images: [
       {
@@ -39,13 +45,15 @@ const projectsData: Record<string, ProjectData> = {
   },
   wgl: {
     thumb: 'wgl1.jpg',
+    thumbFocus: 'top left',
     thumbWidth: '1070',
     thumbHeight: '684',
     backgroundColor: '#FFFFFF',
     title: 'WGL Custom Google map app',
     description:
       'Custom interface for Washington Gas to filter, display and edit data markers using Google Maps API',
-    type: 'html/css/js',
+    name: 'WGL',
+    tags: ['JavaScript', 'Google Maps API'],
     url: '',
     images: [
       {
@@ -67,7 +75,8 @@ const projectsData: Record<string, ProjectData> = {
     title: 'Planned Parenthood Global mobile site prototype',
     description:
       "Developer for client side template based prototype for Planned Parenthood's global division, part of the PP's didactic mission of reaching out to communities in Ecuador and Nigeria",
-    type: 'html/css/js',
+    name: 'Planned Parenthood',
+    tags: ['Mobile prototype', 'Client-side templates'],
     url: '',
     images: [
       {
@@ -95,7 +104,8 @@ const projectsData: Record<string, ProjectData> = {
     title: 'Verizon/Droid Mobile & Tablet Site',
     description:
       'Mobile & Tablet site for Verizon/Droid phone, while freelancing for Mcgarrybowen, additional work on Flash fallback interactive animated background',
-    type: 'html/css',
+    name: 'Verizon/Droid',
+    tags: ['HTML/CSS', 'Mobile + tablet', 'Flash fallback'],
     url: '',
     images: [
       {
@@ -120,7 +130,8 @@ const projectsData: Record<string, ProjectData> = {
     title: "Macy's Believe Augmented Reality App",
     description:
       'Developed in Flash to promote Macys Believe O magic augmented reality app. Featuring an interactive puppet of the main character plus several updates and bug fixes throughout the site.',
-    type: 'html/css',
+    name: "Macy's Believe",
+    tags: ['Flash', 'Augmented reality'],
     url: 'http://social.macys.com/believe/?cm_mmc=VanityUrl-_-believe-_-n-_-n#/believeomagic',
     images: [
       {
@@ -133,13 +144,15 @@ const projectsData: Record<string, ProjectData> = {
   },
   finder: {
     thumb: 'finder3.jpg',
+    thumbFocus: 'top left',
     thumbWidth: '700',
     thumbHeight: '468',
     backgroundColor: '#FFFFFF',
     title: "Macy's Finder Sitelets",
     description:
       "The Cookware Finder was probably the most feature rich of the series of Macy's sitelets which also included Bedding and Luggage Finders. Rebuilt from the ground up from Flash sites to cross platform HTML/CSS/jQuery hybrids.",
-    type: 'html/css',
+    name: "Macy's Finder",
+    tags: ['HTML/CSS', 'jQuery'],
     url: '',
     images: [
       {

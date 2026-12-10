@@ -1,124 +1,149 @@
 <template>
   <div
-    class="project-wrapper mobile-modal"
+    class="project-wrapper"
     :class="{ 'modal-open': isProjectModalOpen }"
+    :style="originStyle"
     role="region"
     :aria-label="`Project: ${project.title}`"
     @keydown.esc="emit('close')"
+    @keydown.left.prevent="step(-1)"
+    @keydown.right.prevent="step(1)"
   >
-    <div class="project-header">
-      <h3 class="title">{{ project.title }}</h3>
-      <button
-        ref="closeBtn"
-        type="button"
-        class="close-btn"
-        aria-label="Close project"
-        @click="emit('close')"
-      >
-        <i class="icon-close" aria-hidden="true"></i>
-      </button>
+    <button
+      ref="closeBtn"
+      type="button"
+      class="close-btn"
+      aria-label="Close project"
+      @click="emit('close')"
+    >
+      <i class="icon-close" aria-hidden="true"></i>
+    </button>
+
+    <div class="project-header" aria-live="polite">
+      <Transition name="copy" mode="out-in">
+        <div :key="currentProjectId" class="project-copy">
+          <h3 class="title">{{ project.title }}</h3>
+          <p class="description">{{ project.description }}</p>
+          <ul class="tags" aria-label="Built with">
+            <li v-for="tag in project.tags" :key="tag">{{ tag }}</li>
+          </ul>
+        </div>
+      </Transition>
     </div>
+
     <div class="carousel" role="group" aria-roledescription="carousel" aria-label="Project images">
       <div
-        class="carousel-wrapper"
+        class="stage"
         :style="{ backgroundColor: hexToRgba(project.backgroundColor) }"
+        @click="onStageClick"
+        @pointerdown="onPointerDown"
+        @pointerup="onPointerUp"
       >
-        <div
-          v-for="(image, index) in project.images"
-          :key="`${currentProjectId}-${index}`"
-          class="item"
-          role="group"
-          aria-roledescription="slide"
-          :aria-label="`Image ${index + 1} of ${project.images.length}`"
-          :aria-hidden="currentImageIndex !== index"
-          :inert="currentImageIndex !== index"
-          :style="
-            currentImageIndex !== index
-              ? { transform: `translate(${200 * direction}%, 0)` }
-              : undefined
-          "
-          :class="{ active: currentImageIndex === index, past: previousImageIndex === index }"
-        >
-          <img
-            loading="lazy"
-            decoding="async"
-            :alt="`${project.title}, screenshot ${index + 1}`"
-            :src="imageUrl(image.image_url)"
-            @load="isLoading = false"
-            @error="isLoading = false"
-          />
-        </div>
+        <Transition :name="transitionName">
+          <div
+            :key="`${currentProjectId}-${currentImageIndex}`"
+            class="slide"
+            role="group"
+            aria-roledescription="slide"
+            :aria-label="`Image ${currentImageIndex + 1} of ${count}`"
+          >
+            <img
+              decoding="async"
+              draggable="false"
+              :alt="`${project.title}, screenshot ${currentImageIndex + 1}`"
+              :src="currentUrl"
+              @load="markLoaded(currentUrl)"
+              @error="markLoaded(currentUrl)"
+            />
+          </div>
+        </Transition>
         <div class="loader" :class="{ loading: isLoading }" aria-hidden="true">
           <Loader v-if="isLoading" />
         </div>
-        <div class="controls">
-          <div class="overlay-btn overlay-left" aria-hidden="true" @click="step(-1)"></div>
-          <div class="overlay-btn overlay-right" aria-hidden="true" @click="step(1)"></div>
+        <button
+          type="button"
+          aria-label="Previous image"
+          class="carousel-control carousel-left"
+          @click.stop="step(-1)"
+        >
+          <span class="icon-left-open" aria-hidden="true"></span>
+        </button>
+        <button
+          type="button"
+          aria-label="Next image"
+          class="carousel-control carousel-right"
+          @click.stop="step(1)"
+        >
+          <span class="icon-right-open" aria-hidden="true"></span>
+        </button>
+        <span class="counter" aria-hidden="true">{{ currentImageIndex + 1 }} / {{ count }}</span>
+      </div>
+      <ol class="filmstrip">
+        <li v-for="(image, index) in project.images" :key="`${currentProjectId}-${index}`">
           <button
             type="button"
-            aria-label="Previous image"
-            class="carousel-control carousel-left"
-            @click="step(-1)"
+            class="frame"
+            :class="{ active: currentImageIndex === index }"
+            :aria-label="`Show image ${index + 1}`"
+            :aria-current="currentImageIndex === index"
+            @click="goTo(index)"
           >
-            <span class="icon-left-open" aria-hidden="true"></span>
+            <img loading="lazy" decoding="async" alt="" :src="imageUrl(image.image_url, 160)" />
           </button>
-          <button
-            type="button"
-            aria-label="Next image"
-            class="carousel-control carousel-right"
-            @click="step(1)"
-          >
-            <span class="icon-right-open" aria-hidden="true"></span>
-          </button>
-        </div>
-      </div>
-      <div class="carousel-details">
-        <ol class="carousel-indicators">
-          <li v-for="(_, index) in project.images" :key="index">
-            <button
-              type="button"
-              class="indicator"
-              :class="{ active: currentImageIndex === index }"
-              :aria-label="`Show image ${index + 1}`"
-              :aria-current="currentImageIndex === index"
-              @click="goTo(index)"
-            ></button>
-          </li>
-        </ol>
-        <p class="carousel-caption" aria-live="polite">{{ project.description }}</p>
-      </div>
+        </li>
+      </ol>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, watch, nextTick } from 'vue'
 import projectData from '../data'
 import config from '../config'
 import Loader from './Loader.vue'
 import { hexToRgba } from '../lib/color'
 
-const props = defineProps<{ currentProjectId: string; isProjectModalOpen: boolean }>()
+const SWIPE_PX = 40
+
+const props = defineProps<{
+  currentProjectId: string
+  isProjectModalOpen: boolean
+  origin?: { x: number; y: number } | null
+}>()
 const emit = defineEmits<{ close: [] }>()
 
-const direction = ref(1)
 const currentImageIndex = ref(0)
-const previousImageIndex = ref<number | null>(null)
-const isLoading = ref(true)
+const transitionName = ref<'swap' | 'next' | 'prev'>('swap')
+const loaded = reactive(new Set<string>())
 const closeBtn = ref<HTMLButtonElement | null>(null)
-let stepTimer: ReturnType<typeof setTimeout> | undefined
+let swipeStart: number | null = null
+let swiped = false
 
 const project = computed(() => projectData[props.currentProjectId] ?? Object.values(projectData)[0])
+const count = computed(() => project.value.images.length)
 
-const imageUrl = (file: string) =>
-  `${config.cloudinaryUrl}image/upload/f_auto,q_auto,c_limit,w_1200/${file}`
+function imageUrl(file: string, width: number) {
+  return `${config.cloudinaryUrl}image/upload/f_auto,q_auto,c_limit,w_${width}/${file}`
+}
+
+const currentUrl = computed(() =>
+  imageUrl(project.value.images[currentImageIndex.value]?.image_url ?? '', 1200)
+)
+const isLoading = computed(() => !loaded.has(currentUrl.value))
+const markLoaded = (url: string) => loaded.add(url)
+
+// The phone panel scales up from the tile that opened it.
+const originStyle = computed(() =>
+  props.origin
+    ? { '--origin-x': `${props.origin.x}px`, '--origin-y': `${props.origin.y}px` }
+    : undefined
+)
 
 watch(
   () => props.currentProjectId,
   () => {
-    isLoading.value = true
+    transitionName.value = 'swap'
     currentImageIndex.value = 0
-    previousImageIndex.value = null
   }
 )
 
@@ -126,93 +151,98 @@ watch(
 watch(
   () => props.isProjectModalOpen,
   open => {
-    if (open) nextTick(() => closeBtn.value?.focus())
+    if (open) nextTick(() => closeBtn.value?.focus({ preventScroll: true }))
   }
 )
 
 function goTo(index: number) {
-  previousImageIndex.value = currentImageIndex.value
+  if (index === currentImageIndex.value) return
+  transitionName.value = index > currentImageIndex.value ? 'next' : 'prev'
   currentImageIndex.value = index
-  isLoading.value = true
 }
 
-function step(dir: number) {
-  direction.value = dir
-  const count = project.value.images.length
-  const next = (currentImageIndex.value + dir + count) % count
-  previousImageIndex.value = currentImageIndex.value
-  clearTimeout(stepTimer)
-  stepTimer = setTimeout(() => (currentImageIndex.value = next), 250)
+function step(dir: 1 | -1) {
+  transitionName.value = dir > 0 ? 'next' : 'prev'
+  currentImageIndex.value = (currentImageIndex.value + dir + count.value) % count.value
 }
 
-onBeforeUnmount(() => clearTimeout(stepTimer))
+function onPointerDown(event: PointerEvent) {
+  swipeStart = event.clientX
+  swiped = false
+}
+
+function onPointerUp(event: PointerEvent) {
+  if (swipeStart === null) return
+  const delta = event.clientX - swipeStart
+  swipeStart = null
+  if (Math.abs(delta) < SWIPE_PX || (event.target as Element).closest('button')) return
+  swiped = true
+  step(delta < 0 ? 1 : -1)
+}
+
+/** A plain click on either half of the image pages through; a swipe already did. */
+function onStageClick(event: MouseEvent) {
+  if (swiped) return
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  step(event.clientX < box.left + box.width / 2 ? -1 : 1)
+}
 </script>
 
 <style lang="scss" scoped>
 @use '../styles/media-queries.scss' as media;
 
+/* Phones: a full-screen panel that grows out of the tapped tile. */
 .project-wrapper {
   position: fixed;
-  top: var(--navbar-height, var(--size-navbar));
-  left: 0;
-  width: 100%;
+  inset: var(--navbar-height, var(--size-navbar)) 0 0;
   z-index: 900;
-  @media (min-width: media.$bp-ms) {
-    position: relative;
-    top: 0;
-    z-index: auto;
-    padding: 0 var(--space-4);
-  }
-}
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4);
+  background: var(--color-media-fallback);
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.92);
+  transform-origin: var(--origin-x, 50%) var(--origin-y, 50%);
+  transition:
+    opacity var(--motion-exit),
+    transform var(--motion-exit),
+    visibility 0s linear var(--duration-fast);
 
-.mobile-modal {
-  display: none;
-  @media (min-width: media.$bp-ms) {
-    display: block;
+  &.modal-open {
+    visibility: visible;
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity var(--motion-enter),
+      transform var(--motion-move);
   }
-}
 
-.modal-open {
-  display: flex;
-  flex-direction: column;
+  /* Wider screens: an inline panel beside the grid. */
   @media (min-width: media.$bp-ms) {
-    display: block;
-  }
-}
-
-.project-header {
-  position: relative;
-  width: 100%;
-  background-color: var(--color-scrim-strong);
-  padding: var(--space-5) var(--space-4);
-  @media (min-width: media.$bp-ms) {
-    background-color: transparent;
-    max-width: calc(50vw - 2rem);
-    padding: var(--space-7) 0 0;
-    margin: 0 0 2.2rem;
-  }
-}
-
-.title {
-  display: inline-block;
-  width: 85%;
-  margin: 0;
-  font-size: 1.2rem;
-  text-align: left;
-  @media (min-width: media.$bp-ms) {
-    width: 100%;
-    font-size: var(--text-2xl);
-    text-align: center;
+    &,
+    &.modal-open {
+      position: relative;
+      inset: auto;
+      z-index: auto;
+      overflow: visible;
+      margin-top: var(--space-7);
+      border: var(--space-hairline) solid var(--color-panel-border);
+      background: var(--color-panel);
+      backdrop-filter: blur(var(--blur-panel));
+      visibility: visible;
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
   }
 }
 
 .close-btn {
-  position: absolute;
-  top: 50%;
-  right: var(--space-2);
+  display: block;
+  margin-left: auto;
   min-width: var(--size-touch);
   min-height: var(--size-touch);
-  transform: translateY(-50%);
   background: none;
   border: none;
   color: var(--color-on-media);
@@ -220,6 +250,66 @@ onBeforeUnmount(() => clearTimeout(stepTimer))
   cursor: pointer;
   @media (min-width: media.$bp-ms) {
     display: none;
+  }
+}
+
+.project-header {
+  /* Reserve room so the image does not jump between short and long projects. */
+  @media (min-width: media.$bp-ms) {
+    min-height: 12rem;
+  }
+}
+
+.title {
+  font-size: var(--text-xl);
+  margin-bottom: var(--space-2);
+}
+
+.description {
+  margin: 0 0 var(--space-3);
+  max-width: 60ch;
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+
+  li {
+    padding: var(--space-1) var(--space-3);
+    border: var(--space-hairline) solid var(--color-panel-border);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+  }
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 55vh;
+  overflow: hidden;
+  background-color: var(--color-control-surface);
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  transition: background-color var(--motion-reveal);
+  @media (min-width: media.$bp-ms) {
+    height: clamp(18rem, calc(100vh - 28rem), 44rem);
+  }
+}
+
+.slide {
+  position: absolute;
+  inset: var(--space-4);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
 }
 
@@ -231,132 +321,168 @@ onBeforeUnmount(() => clearTimeout(stepTimer))
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--motion-exit);
+  /* Held back briefly, so a quick load never flashes the spinner. */
   &.loading {
     opacity: 1;
-    transition: opacity var(--motion-enter);
-  }
-}
-
-.carousel {
-  position: relative;
-}
-
-.carousel-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 70vh;
-  overflow: hidden;
-  border-radius: var(--radius-sm);
-  background-color: var(--color-control-surface);
-  transition: background-color var(--duration-slow) var(--ease-smooth-out);
-}
-
-.controls {
-  width: 100%;
-  height: 100%;
-  .overlay-btn {
-    position: absolute;
-    width: 50%;
-    height: inherit;
-    cursor: pointer;
-  }
-  .overlay-left {
-    left: 0;
-  }
-  .overlay-right {
-    right: 0;
-  }
-  @media (min-width: media.$bp-ms) {
-    opacity: 0;
-    transition: opacity var(--motion-exit);
-    &:hover,
-    &:focus-within {
-      opacity: 1;
-      transition: opacity var(--motion-enter);
-    }
-  }
-}
-
-.item {
-  position: absolute;
-  left: 50%;
-  width: calc(100% - 3rem);
-  height: 100%;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(200%, 0);
-  transition: transform var(--duration-medium) var(--ease-smooth-out);
-  &.active {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-  &.past {
-    opacity: 0;
-    transform: translate(-50%, 0);
-    transition: opacity var(--motion-exit);
-  }
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+    transition: opacity var(--motion-enter) var(--duration-fast);
   }
 }
 
 .carousel-control {
   position: absolute;
-  top: calc(50% - 2.5rem);
-  width: 3rem;
-  height: 5rem;
+  top: 50%;
+  width: var(--size-touch);
+  height: var(--size-touch);
   border: none;
   color: var(--palette-ink);
   background-color: var(--color-control-surface);
   text-shadow: none;
+  box-shadow: 0 var(--space-1) var(--space-3) var(--color-shadow);
   cursor: pointer;
+  transform: translateY(-50%);
   &.carousel-left {
-    left: 0;
+    left: var(--space-3);
   }
   &.carousel-right {
-    right: 0;
+    right: var(--space-3);
+  }
+
+  @media (hover: hover) {
+    opacity: 0;
+    transition:
+      opacity var(--motion-exit),
+      transform var(--motion-exit);
+    .stage:hover &,
+    .stage:focus-within & {
+      opacity: 1;
+      transition:
+        opacity var(--motion-enter),
+        transform var(--motion-enter);
+    }
+    .stage &:hover {
+      transform: translateY(-50%) scale(1.1);
+    }
   }
 }
 
-.carousel-indicators {
+.counter {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-panel);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.filmstrip {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-1);
-  padding: var(--space-4) 0 0;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
 }
 
-.indicator {
-  width: 0.75rem;
-  height: 0.75rem;
+.frame {
+  display: block;
+  width: 3.5rem;
+  height: var(--size-touch);
   padding: 0;
-  border: var(--space-hairline) solid var(--color-accent);
-  border-radius: var(--radius-pill);
-  background-color: var(--palette-white);
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: var(--color-media-fallback);
   cursor: pointer;
-  /* Visual dot stays small; the hit area grows to a comfortable target. */
-  position: relative;
-  &::after {
-    content: '';
-    position: absolute;
-    inset: -0.6rem;
+  opacity: 0.55;
+  transition:
+    opacity var(--motion-exit),
+    transform var(--motion-exit);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
   }
+
+  &:hover,
   &.active {
-    background-color: var(--color-accent);
+    opacity: 1;
+    transition:
+      opacity var(--motion-enter),
+      transform var(--motion-enter);
+  }
+
+  &.active {
+    border-color: var(--color-accent);
+    transform: translateY(calc(-1 * var(--space-1)));
   }
 }
 
-.carousel-caption {
-  margin: 0;
-  padding: var(--space-4);
-  font-family: var(--font-body);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-regular);
-  letter-spacing: var(--tracking-wide);
-  color: var(--color-on-media);
+/* Image changes: travel in the paging direction, leaving faster than arriving. */
+.next-enter-active,
+.prev-enter-active,
+.swap-enter-active {
+  transition:
+    opacity var(--motion-move),
+    transform var(--motion-move);
+}
+.next-leave-active,
+.prev-leave-active,
+.swap-leave-active {
+  transition:
+    opacity var(--motion-enter),
+    transform var(--motion-enter);
+}
+.next-enter-from,
+.prev-leave-to {
+  opacity: 0;
+  transform: translateX(18%);
+}
+.prev-enter-from,
+.next-leave-to {
+  opacity: 0;
+  transform: translateX(-18%);
+}
+/* A new project grows in from the grid side. */
+.swap-enter-active {
+  transform-origin: left center;
+}
+.swap-enter-from {
+  opacity: 0;
+  transform: scale(0.9);
+}
+.swap-leave-to {
+  opacity: 0;
+}
+
+/* Title, description and tags rise one after another. */
+.copy-leave-active {
+  transition: opacity var(--motion-exit);
+}
+.copy-leave-to {
+  opacity: 0;
+}
+.copy-enter-active {
+  transition: opacity var(--motion-move);
+  > * {
+    transition: transform var(--motion-move);
+  }
+}
+.copy-enter-from {
+  opacity: 0;
+  > * {
+    transform: translateY(var(--space-4));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .copy-enter-active {
+    > :nth-child(2) {
+      transition-delay: var(--stagger-step);
+    }
+    > :nth-child(3) {
+      transition-delay: calc(2 * var(--stagger-step));
+    }
+  }
 }
 </style>

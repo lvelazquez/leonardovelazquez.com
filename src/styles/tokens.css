@@ -51,6 +51,11 @@
   /* The video's first frame at 32px wide, inlined so there is never a blank screen. */
   --image-lake-placeholder: url('data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACAwMDgwOEBAQEBAQExITFBQUExMTExQUFBUVFRkZGRUVFRQUFRUYGBkZGxwbGhoZGhwcHh4eJCQiIioqKzMzPv/EAGwAAAMBAQEAAAAAAAAAAAAAAAcCAwUABgEBAQEBAAAAAAAAAAAAAAAABAEABRAAAQIEBAUFAQAAAAAAAAAAAQACEQMFMUEVE5EEIZPBUSMScVPRUhEAAwEBAQAAAAAAAAAAAAAAAANhARMC/8AAEQgAEgAgAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8A9fl5gOWCll58IdmpS4Q1Zvxqu7lQzJotNn9R3aKXjWQDyyhSbTj4Wi2mmFsEIG1IRHrTuo5a0qqPA5cTxFvsd+qa1kLivNA7Em5KmSUyUoh0Dvc4YndMXu/p25UkyxD/2Q==');
 
+  --color-panel: rgb(20 23 26 / 0.62);
+  --color-panel-border: rgb(255 255 255 / 0.14);
+  --color-tile-shade: rgb(0 0 0 / 0.88);
+  --blur-panel: 14px;
+
   /* ---- Space ---- */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -67,9 +72,7 @@
   --size-touch: 2.75rem;
   --size-navbar: 4rem;
   --size-panel: 18rem;
-  --radius-sm: 5px;
   --radius-md: 6px;
-  --radius-pill: 999px;
 
   /* ---- Layers ---- */
   --layer-debug: 1500; /* above the navbar, below the skip link */
@@ -107,6 +110,7 @@
   /* Pairs: entries use the longer duration, exits the shorter one. */
   --motion-enter: var(--duration-medium-fast) var(--ease-smooth-out);
   --motion-exit: var(--duration-fast) var(--ease-smooth-in);
+  --motion-move: var(--duration-medium) var(--ease-smooth-out);
   --motion-reveal: var(--duration-slow) var(--ease-smooth-out);
   --stagger-step: 70ms;
 }

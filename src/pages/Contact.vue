@@ -37,7 +37,6 @@
   max-width: 10rem;
   padding: 10px var(--space-4);
   border: var(--space-hairline) solid var(--color-on-surface);
-  border-radius: var(--radius-md);
   color: var(--color-on-surface);
   background-color: transparent;
   font-family: var(--font-display);

@@ -1,41 +1,39 @@
 <template>
   <section id="work" class="content-section" aria-labelledby="work-heading">
-    <div class="work-container">
-      <div class="work-column">
+    <div ref="container" class="work-container" :class="{ revealed }">
+      <div class="work-column work-index">
         <h2 id="work-heading">Work</h2>
         <ul class="thumbs-container">
-          <li v-for="(project, id) in projectData" :key="id">
+          <li v-for="(project, id, i) in projectData" :key="id" :style="{ '--i': i }">
             <button
               type="button"
               class="thumb-item"
               :class="{ selected: id === currentProjectId }"
               :aria-pressed="id === currentProjectId"
-              :style="{
-                paddingTop: `${(Number(project.thumbHeight) / Number(project.thumbWidth)) * 100}%`,
-              }"
+              :aria-label="project.title"
               @click="onSelect(id, $event)"
             >
               <img
                 loading="lazy"
                 decoding="async"
-                :alt="project.title"
+                alt=""
+                :style="{ objectPosition: project.thumbFocus }"
                 :width="project.thumbWidth"
                 :height="project.thumbHeight"
                 :src="imageUrl(project.thumb, 400)"
                 :srcset="`${imageUrl(project.thumb, 400)} 400w, ${imageUrl(project.thumb, 800)} 800w`"
-                sizes="(min-width: 768px) 14vw, 100vw"
+                sizes="(min-width: 768px) 20vw, 50vw"
               />
-              <span class="details" aria-hidden="true">
-                <span>{{ project.title }}</span>
-              </span>
+              <span class="caption" aria-hidden="true">{{ project.name }}</span>
             </button>
           </li>
         </ul>
       </div>
-      <div class="work-column">
+      <div class="work-column work-viewer">
         <Project
           :current-project-id="currentProjectId"
           :is-project-modal-open="isProjectModalOpen"
+          :origin="origin"
           @close="onClose"
         />
       </div>
@@ -44,12 +42,19 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import projectData from '../data'
 import config from '../config'
 import { Project } from '../components/'
+import { useReveal } from '../composables/useReveal'
 
 defineProps<{ currentProjectId: string; isProjectModalOpen: boolean }>()
 const emit = defineEmits<{ select: [id: string]; close: [] }>()
+
+const container = ref<HTMLElement | null>(null)
+const revealed = useReveal(container)
+/** Centre of the last tapped tile: the phone panel grows out of it. */
+const origin = ref<{ x: number; y: number } | null>(null)
 
 let lastThumb: HTMLElement | null = null
 
@@ -59,42 +64,39 @@ function imageUrl(thumb: string, width: number) {
 
 function onSelect(id: string, event: MouseEvent) {
   lastThumb = event.currentTarget as HTMLElement
+  const box = lastThumb.getBoundingClientRect()
+  origin.value = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
   emit('select', id)
 }
 
 function onClose() {
   emit('close')
-  lastThumb?.focus()
+  lastThumb?.focus({ preventScroll: true })
 }
 </script>
 
 <style lang="scss" scoped>
 @use '../styles/media-queries.scss' as media;
 
-/* The work grid runs edge to edge; only the thumbnails and project panel carry their own inset. */
 #work.content-section {
-  padding-inline: 0;
+  padding-inline: var(--space-4);
 }
 
 .work-container {
   @media (min-width: media.$bp-ms) {
-    display: flex;
-  }
-}
-
-.work-column {
-  width: 100%;
-  @media (min-width: media.$bp-ms) {
-    flex: 1;
-    max-width: 50vw;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-6);
+    align-items: start;
   }
 }
 
 .thumbs-container {
-  @media (min-width: media.$bp-ms) {
-    column-count: 3;
-    column-gap: var(--space-1);
-    padding-left: var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  @media (min-width: media.$bp-lg) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -102,73 +104,140 @@ function onClose() {
   position: relative;
   display: block;
   width: 100%;
-  height: 0;
+  aspect-ratio: 4 / 5;
   padding: 0;
-  margin-bottom: var(--space-1);
   overflow: hidden;
   border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
+  background: var(--color-media-fallback);
   cursor: pointer;
-  break-inside: avoid-column;
+  transition: transform var(--motion-exit);
 
   img {
-    position: absolute;
-    top: 0;
-    left: 0;
+    display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    transition: transform var(--motion-exit);
   }
 
-  &.selected {
-    outline: 3px solid var(--color-accent);
-    outline-offset: -3px;
-  }
-  &:focus-visible {
-    outline-offset: -3px;
-  }
-
-  .details {
-    display: none;
+  /* Selection ring, drawn above the image. */
+  &::after {
+    content: '';
     position: absolute;
     inset: 0;
-    align-items: center;
-    overflow: hidden;
-    pointer-events: none;
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-semibold);
-    line-height: 1;
-    text-align: left;
-    text-transform: uppercase;
-    color: var(--palette-ink-soft);
-    text-shadow: none;
-    background: var(--color-caption-wash);
+    border: 3px solid var(--color-accent);
     opacity: 0;
     transition: opacity var(--motion-exit);
-    @media (min-width: media.$bp-ms) {
-      display: flex;
-    }
-    @media (min-width: media.$bp-lg) {
-      font-size: var(--text-lg);
-    }
+  }
 
-    > span {
-      flex: 1;
-      padding: var(--space-1);
-      transform: translateX(-100%);
-      transition: transform var(--motion-exit);
+  &.selected::after {
+    opacity: 1;
+    transition: opacity var(--motion-enter);
+  }
+
+  &:focus-visible {
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    &:hover,
+    &:focus-visible {
+      transform: translateY(calc(-1 * var(--space-1)));
+      transition: transform var(--motion-enter);
+      img {
+        transform: scale(1.06);
+        transition: transform var(--motion-reveal);
+      }
+      .caption::before {
+        transform: scaleX(1);
+        transition: transform var(--motion-move);
+      }
+    }
+  }
+}
+
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: var(--space-8) var(--space-3) var(--space-3);
+  background: linear-gradient(transparent, var(--color-tile-shade) 75%);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wide);
+  line-height: 1.25;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--color-on-media);
+
+  /* Accent rule that draws in from the left on hover and stays on the selected tile. */
+  &::before {
+    content: '';
+    display: block;
+    width: var(--space-6);
+    height: 3px;
+    margin-bottom: var(--space-2);
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--motion-exit);
+  }
+}
+
+.selected .caption::before {
+  transform: scaleX(1);
+}
+
+/* Entrance: heading, tiles, then viewer, once, when the section first scrolls into view. */
+@media (prefers-reduced-motion: no-preference) {
+  h2,
+  .thumbs-container li {
+    opacity: 0;
+  }
+
+  .revealed {
+    h2,
+    .thumbs-container li {
+      animation: rise var(--motion-reveal) both;
+    }
+    .thumbs-container li {
+      animation-delay: calc((var(--i) + 1) * var(--stagger-step));
     }
   }
 
-  &:hover .details,
-  &:focus-visible .details {
-    opacity: 1;
-    transition: opacity var(--motion-enter);
-    > span {
-      transform: translateX(0);
-      transition: transform var(--duration-medium) var(--ease-smooth-out);
+  /*
+   * The viewer fades only, and only on wide screens: a transform would trap the
+   * fixed phone panel, and opacity would hide one opened from a deep link.
+   */
+  @media (min-width: media.$bp-ms) {
+    .work-viewer {
+      opacity: 0;
     }
+    .revealed .work-viewer {
+      animation: appear var(--motion-reveal) both;
+      animation-delay: calc(3 * var(--stagger-step));
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-6));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 </style>
