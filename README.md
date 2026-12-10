@@ -56,4 +56,4 @@ Every other branch gets a preview via `.github/workflows/preview.yml`, served at
 Skip link, landmarks, a single `h1`, visible focus rings, keyboard-operable
 carousel and menu, and AA color contrast in both light and dark (`prefers-color-scheme`) themes.
 All animation reads duration and easing from named motion tokens and is disabled under
-`prefers-reduced-motion` (the background video stays on its poster frame).
+`prefers-reduced-motion` (the page stays on the video's still first frame).

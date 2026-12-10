@@ -1,9 +1,9 @@
 <template>
   <section id="intro" class="intro" aria-label="Introduction">
     <div class="intro-container">
-      <BrandLogo :class="{ loader: !isLoaded }" type="intro" heading />
+      <BrandLogo class="rise rise-1" type="intro" heading />
       <div class="intro-nav">
-        <nav aria-label="Sections">
+        <nav class="rise rise-2" aria-label="Sections">
           <ul>
             <li v-for="item in items" :key="item.id">
               <nav-link :to="item.id" @navigate="id => emit('navigate', id)">{{
@@ -12,7 +12,7 @@
             </li>
           </ul>
         </nav>
-        <div class="page-scroll">
+        <div class="page-scroll rise rise-3">
           <nav-link
             to="work"
             class="btn-lv"
@@ -31,7 +31,6 @@
 import { BrandLogo, NavLink } from '../components/'
 import type { SectionId } from '../lib/sections'
 
-defineProps<{ isLoaded: boolean }>()
 const emit = defineEmits<{ navigate: [id: SectionId] }>()
 
 const items: { id: SectionId; label: string }[] = [
@@ -113,6 +112,33 @@ const items: { id: SectionId; label: string }[] = [
   }
   i {
     display: inline-block;
+  }
+}
+
+/* Name, links, arrow: each rises into place just after the one above it. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise var(--motion-reveal) backwards;
+    animation-delay: calc(var(--duration-fast) + var(--stagger-step) * var(--rise-order));
+  }
+}
+
+.rise-1 {
+  --rise-order: 0;
+}
+
+.rise-2 {
+  --rise-order: 2;
+}
+
+.rise-3 {
+  --rise-order: 4;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-4));
   }
 }
 

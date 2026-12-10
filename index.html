@@ -41,6 +41,8 @@
     <link rel="mask-icon" href="/img/icons/safari-pinned-tab.svg" color="#222222" />
     <link rel="manifest" href="/manifest.json" />
 
+    <!-- First frame of the background video: what the page shows until the video plays. -->
+    <link rel="preload" as="image" href="/img/lake-first-frame.jpg" fetchpriority="high" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://res.cloudinary.com" crossorigin />
@@ -50,6 +52,10 @@
     />
   </head>
   <body>
+    <!-- Outside #app so it paints before any script runs. -->
+    <div class="backdrop" aria-hidden="true">
+      <img src="/img/lake-first-frame.jpg" alt="" onload="this.classList.add('is-in')" />
+    </div>
     <div id="app"></div>
     <noscript>
       <p style="padding: 2rem; color: #fff">

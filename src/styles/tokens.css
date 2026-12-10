@@ -19,8 +19,6 @@
   --palette-gray-muted-on-dark: #a6a6a6;
   --palette-red: #c00000; /* 6.0:1 on white */
   --palette-red-on-dark: #ff8080;
-  --palette-loader-blue: #86a4ce;
-  --palette-loader-dark: #3c444b;
   --palette-night: #14171a;
 
   /* ---- Color: roles (light) ---- */
@@ -43,13 +41,15 @@
   --color-hover-wash: rgb(255 255 255 / 0.15);
   --color-caption-wash: rgb(255 255 255 / 0.8);
   --color-control-surface: rgb(255 255 255 / 0.85);
-  --color-loader-from: var(--palette-loader-blue);
-  --color-loader-to: var(--palette-loader-dark);
   --color-shadow-on-media: rgb(0 0 0 / 0.6);
   /* Soft shadows that keep light content readable over the video. */
   --text-shadow-on-media:
     0 1px 2px var(--color-shadow-on-media), 0 0 1rem var(--color-shadow-on-media);
   --filter-shadow-on-media: drop-shadow(0 1px 4px var(--color-shadow-on-media));
+
+  /* ---- Imagery ---- */
+  /* The video's first frame at 32px wide, inlined so there is never a blank screen. */
+  --image-lake-placeholder: url('data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACAwMDgwOEBAQEBAQExITFBQUExMTExQUFBUVFRkZGRUVFRQUFRUYGBkZGxwbGhoZGhwcHh4eJCQiIioqKzMzPv/EAGwAAAMBAQEAAAAAAAAAAAAAAAcCAwUABgEBAQEBAAAAAAAAAAAAAAAABAEABRAAAQIEBAUFAQAAAAAAAAAAAQACEQMFMUEVE5EEIZPBUSMScVPRUhEAAwEBAQAAAAAAAAAAAAAAAANhARMC/8AAEQgAEgAgAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8A9fl5gOWCll58IdmpS4Q1Zvxqu7lQzJotNn9R3aKXjWQDyyhSbTj4Wi2mmFsEIG1IRHrTuo5a0qqPA5cTxFvsd+qa1kLivNA7Em5KmSUyUoh0Dvc4YndMXu/p25UkyxD/2Q==');
 
   /* ---- Space ---- */
   --space-1: 0.25rem;
@@ -99,7 +99,6 @@
   --duration-slow: 700ms;
   --duration-extra-slow: 1000ms;
   --duration-loop: 1000ms;
-  --duration-loop-slow: 4000ms;
   /* ---- Motion: easings ---- */
   --ease-smooth-out: cubic-bezier(0, 0, 0.2, 1);
   --ease-smooth-in: cubic-bezier(0.4, 0, 1, 1);
@@ -108,6 +107,8 @@
   /* Pairs: entries use the longer duration, exits the shorter one. */
   --motion-enter: var(--duration-medium-fast) var(--ease-smooth-out);
   --motion-exit: var(--duration-fast) var(--ease-smooth-in);
+  --motion-reveal: var(--duration-slow) var(--ease-smooth-out);
+  --stagger-step: 70ms;
 }
 
 @media (prefers-color-scheme: dark) {

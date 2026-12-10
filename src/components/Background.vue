@@ -1,14 +1,14 @@
 <template>
-  <div class="background" :class="{ loaded: isLoaded }" aria-hidden="true">
+  <div class="background" :class="{ live: isPlayingFrames || trailActive }" aria-hidden="true">
     <video
       ref="video"
       crossorigin="anonymous"
-      :poster="`${config.cloudinaryUrl}video/upload/f_auto,q_auto/lakehi.jpg`"
-      preload="auto"
+      :preload="preload"
       loop
       muted
       playsinline
       tabindex="-1"
+      @playing="isPlayingFrames = true"
     >
       <source :src="videoSrc" type="video/mp4" />
     </video>
@@ -19,7 +19,6 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
-import config from '../config'
 import { prefersReducedMotion } from '../lib/motion'
 import { tunerAllowed } from '../lib/trailTuning'
 import { PixelTrail, TRAIL_STYLES, TRAIL_DEFAULTS, type PixelTrailOptions } from '../lib/pixelTrail'
@@ -37,7 +36,11 @@ const videoSrc = `${import.meta.env.BASE_URL}video/lakehi-1080-ai.mp4`
 
 const video = ref<HTMLVideoElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
-const isLoaded = ref(false)
+// Until the video really has frames on screen, the backdrop in index.html shows through.
+const isPlayingFrames = ref(false)
+// With reduced motion the video never plays, so don't download it.
+const preload = prefersReducedMotion() ? 'none' : 'auto'
+let isReady = false
 // Mouse/pen only, and never for visitors who asked for less motion.
 const trailEnabled = ref(
   typeof window !== 'undefined' &&
@@ -75,17 +78,17 @@ function applyTuning(options: PixelTrailOptions) {
 }
 
 function ready() {
-  if (isLoaded.value) return
-  isLoaded.value = true
+  if (isReady) return
+  isReady = true
   emit('is-ready')
 }
 
 function setPlaying(playing: boolean) {
   const el = video.value
   if (!el) return
-  // Reduced motion: show the still poster frame and never start playback.
+  // Reduced motion: leave the still backdrop frame and never start playback.
   if (!playing || prefersReducedMotion()) el.pause()
-  else el.play().catch(() => {}) // autoplay can be blocked by the browser; the poster stays visible
+  else el.play().catch(() => {}) // autoplay can be blocked by the browser; the backdrop stays visible
   trail?.wake()
 }
 
@@ -132,10 +135,10 @@ onBeforeUnmount(() => {
   z-index: -1;
   overflow: hidden;
   opacity: 0;
-  transition: opacity var(--duration-extra-slow) var(--ease-smooth-out);
+  transition: opacity var(--motion-reveal);
 }
 
-.background.loaded {
+.background.live {
   opacity: 1;
 }
 

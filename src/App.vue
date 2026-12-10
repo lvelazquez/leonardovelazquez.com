@@ -10,7 +10,7 @@
   </header>
   <background :is-playing="isVideoPlaying" @is-ready="onReady" />
   <main id="main" tabindex="-1">
-    <intro :is-loaded="isLoaded" @navigate="goTo" />
+    <intro @navigate="goTo" />
     <work
       :is-project-modal-open="isProjectModalOpen"
       :current-project-id="projectId"
@@ -37,6 +37,7 @@ const BASE = import.meta.env.BASE_URL
 const MOBILE_MAX = 767
 
 const currentSectionId = ref<SectionId>('intro')
+// Set once the video can play (or has had long enough): deep links wait for it.
 const isLoaded = ref(false)
 const isVideoPlaying = ref(false)
 const isNavHidden = ref(true)

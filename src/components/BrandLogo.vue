@@ -129,34 +129,4 @@ withDefaults(
     }
   }
 }
-
-/* While the background video buffers, the intro logo breathes between two loader colors. */
-@keyframes fillLoop {
-  0%,
-  100% {
-    fill: var(--color-loader-from);
-  }
-  50% {
-    fill: var(--color-loader-to);
-  }
-}
-
-@keyframes colorLoop {
-  0%,
-  100% {
-    color: var(--color-loader-from);
-  }
-  50% {
-    color: var(--color-loader-to);
-  }
-}
-
-.loader.intro-logo {
-  .logo {
-    animation: fillLoop var(--duration-loop-slow) var(--ease-linear) infinite;
-  }
-  .brand-title {
-    animation: colorLoop var(--duration-loop-slow) var(--ease-linear) infinite;
-  }
-}
 </style>
