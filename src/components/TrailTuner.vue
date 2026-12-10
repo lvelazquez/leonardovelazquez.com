@@ -3,6 +3,12 @@
     <summary>Trail tuner</summary>
     <form @submit.prevent>
       <label>
+        <span>Shape</span>
+        <select v-model="params.shape">
+          <option v-for="shape in TRAIL_SHAPES" :key="shape" :value="shape">{{ shape }}</option>
+        </select>
+      </label>
+      <label>
         <span
           >Largest block <output>{{ params.tile }}px</output></span
         >
@@ -16,7 +22,7 @@
           </option>
         </select>
       </label>
-      <label v-for="s in SLIDERS" :key="s.key">
+      <label v-for="s in sliders" :key="s.key">
         <span
           >{{ s.label }} <output>{{ params[s.key] }}{{ s.unit }}</output></span
         >
@@ -45,9 +51,10 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import {
   TRAIL_DEFAULTS,
+  TRAIL_SHAPES,
   TRAIL_STYLES,
   maxLevels,
   smallestBlock,
@@ -58,16 +65,36 @@ import { loadTuning, saveTuning, type TrailParams } from '../lib/trailTuning'
 const props = defineProps<{ initialStyle?: TrailStyle }>()
 const emit = defineEmits<{ change: [TrailParams] }>()
 
+// `only` limits a slider to the shape that uses it.
 const SLIDERS = [
-  { key: 'radius', label: 'Brush radius', unit: 'px', min: 20, max: 500, step: 10 },
-  { key: 'strength', label: 'Brush strength', unit: '', min: 0.05, max: 1, step: 0.05 },
-  { key: 'fade', label: 'Fade per frame', unit: '', min: 0.005, max: 0.2, step: 0.005 },
+  { key: 'radius', label: 'Head radius', unit: 'px', min: 10, max: 300, step: 5 },
+  { key: 'tail', label: 'Tail length', unit: 's', min: 0.2, max: 4, step: 0.1, only: 'comet' },
+  { key: 'taper', label: 'Taper', unit: '', min: 0.2, max: 3, step: 0.1, only: 'comet' },
+  {
+    key: 'strength',
+    label: 'Brush strength',
+    unit: '',
+    min: 0.05,
+    max: 1,
+    step: 0.05,
+    only: 'even',
+  },
+  {
+    key: 'fade',
+    label: 'Fade per frame',
+    unit: '',
+    min: 0.005,
+    max: 0.2,
+    step: 0.005,
+    only: 'even',
+  },
 ] as const
 
 const params = reactive<TrailParams>(loadTuning())
 if (props.initialStyle) params.style = props.initialStyle
 const status = ref('')
 
+const sliders = computed(() => SLIDERS.filter(s => !('only' in s) || s.only === params.shape))
 const round = (n: number) => Math.round(n * 10) / 10
 
 watch(

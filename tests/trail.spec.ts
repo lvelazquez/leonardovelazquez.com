@@ -1,14 +1,22 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { TRAIL_DEFAULTS, maxLevels, smallestBlock } from '../src/lib/pixelTrail'
+import { TRAIL_DEFAULTS, cometStamp, maxLevels, smallestBlock } from '../src/lib/pixelTrail'
 import { loadTuning, saveTuning } from '../src/lib/trailTuning'
 
 describe('block sizes', () => {
-  it('keeps the default range of 9px to 72px', () => {
-    expect(smallestBlock(TRAIL_DEFAULTS.tile, TRAIL_DEFAULTS.levels)).toBe(9)
+  it('keeps the default range of 18px to 72px', () => {
+    expect(smallestBlock(TRAIL_DEFAULTS.tile, TRAIL_DEFAULTS.levels)).toBe(18)
   })
   it('never halves below 2px', () => {
     expect(maxLevels(72)).toBe(6)
     expect(smallestBlock(8, 8)).toBe(2)
+  })
+})
+
+describe('comet', () => {
+  it('is full at the head and gone at the end of the tail', () => {
+    expect(cometStamp(0, 1000, 40, 1)).toEqual({ radius: 40, value: 1 })
+    expect(cometStamp(500, 1000, 40, 2)).toEqual({ radius: 10, value: 0.5 })
+    expect(cometStamp(1500, 1000, 40, 1)).toEqual({ radius: 0, value: 0 })
   })
 })
 
