@@ -11,7 +11,7 @@
       tabindex="-1"
     >
       <source
-        :src="`${config.cloudinaryUrl}video/upload/${config.videoTransform}/lakehi.mp4`"
+        :src="videoSrc"
         type="video/mp4"
       />
     </video>
@@ -28,6 +28,11 @@ import { PixelTrail, TRAIL_STYLES, type TrailStyle } from '../lib/pixelTrail'
 
 const props = defineProps<{ isPlaying: boolean }>()
 const emit = defineEmits<{ 'is-ready': [] }>()
+
+// The lake clip, upscaled 2x with Real-ESRGAN (realesr-animevideov3) from the 1320px original and
+// scaled to 1920 wide. Served from the site itself: it is the same origin as the page, so the
+// WebGL trail can always read it.
+const videoSrc = `${import.meta.env.BASE_URL}video/lakehi-1080-ai.mp4`
 
 const video = ref<HTMLVideoElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
