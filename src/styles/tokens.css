@@ -39,7 +39,6 @@
   --color-focus-halo: var(--palette-white);
   --color-on-media: var(--palette-white);
   --color-media-fallback: var(--palette-night);
-  --color-scrim: rgb(0 0 0 / 0.2);
   --color-scrim-strong: rgb(34 34 34 / 0.95);
   --color-hover-wash: rgb(255 255 255 / 0.15);
   --color-caption-wash: rgb(255 255 255 / 0.8);

@@ -5,6 +5,15 @@ export type TrailParams = Required<PixelTrailOptions>
 
 const KEY = 'trail-tuning'
 
+/** The tuner is a design tool: local servers and Pages branch previews only, never the live site. */
+export function tunerAllowed(hostname: string): boolean {
+  return (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname.endsWith('.leonardovelazquez.pages.dev')
+  )
+}
+
 /** Saved values over the defaults; anything missing or malformed keeps its default. */
 export function loadTuning(): TrailParams {
   const params: TrailParams = { ...TRAIL_DEFAULTS }

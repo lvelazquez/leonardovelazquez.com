@@ -13,7 +13,6 @@
       <source :src="videoSrc" type="video/mp4" />
     </video>
     <canvas v-if="trailEnabled" v-show="trailActive" ref="canvas"></canvas>
-    <div class="scrim"></div>
   </div>
   <trail-tuner v-if="tuning && trailActive" :initial-style="wantedStyle" @change="applyTuning" />
 </template>
@@ -22,6 +21,7 @@
 import { ref, watch, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import config from '../config'
 import { prefersReducedMotion } from '../lib/motion'
+import { tunerAllowed } from '../lib/trailTuning'
 import { PixelTrail, TRAIL_STYLES, TRAIL_DEFAULTS, type PixelTrailOptions } from '../lib/pixelTrail'
 
 // Loaded only when asked for, so ordinary visitors never download it.
@@ -48,9 +48,10 @@ const trailActive = ref(false)
 let trail: PixelTrail | null = null
 // Read up front: scrolling rewrites the URL and drops the query.
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search)
-// ?trail=frost|chalk|bone|snow compares the looks; ?tune opens the parameter panel.
+// ?trail=frost|chalk|bone|snow compares the looks; ?tune opens the parameter panel,
+// except on the live site.
 const wantedStyle = TRAIL_STYLES.find(s => s === query.get('trail'))
-const tuning = query.has('tune')
+const tuning = query.has('tune') && tunerAllowed(globalThis.location?.hostname ?? '')
 let fallbackTimer: ReturnType<typeof setTimeout> | undefined
 
 /** Start the pixel trail once the video has a frame; fall back to the plain video on any failure. */
@@ -145,12 +146,5 @@ canvas {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-/* A light dim; text over the video also carries --text-shadow-on-media. */
-.scrim {
-  position: absolute;
-  inset: 0;
-  background: var(--color-scrim);
 }
 </style>
