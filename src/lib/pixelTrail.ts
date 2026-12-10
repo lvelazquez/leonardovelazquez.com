@@ -23,6 +23,7 @@ uniform sampler2D uMask;
 uniform vec2 uRes;       // canvas size in device pixels
 uniform vec2 uVideoSize; // intrinsic video size
 uniform float uTile;     // tile size in device pixels (largest block)
+uniform float uStyle;    // 0 frost, 1 chalk, 2 bone, 3 snow
 varying vec2 vUv;
 
 // object-fit: cover, matching the plain <video> underneath.
@@ -59,16 +60,46 @@ void main() {
   vec2 center = (cell + 0.5) * block;
   vec3 color = video(center / uRes);
 
-  // Posterize a little more as blocks grow, and lift the cell edges so the
-  // grid reads as a deliberate texture.
+  // Posterize brightness only, so each block keeps the colour ratios of the
+  // video. Quantizing every channel separately splits the cool blue-greys of
+  // the lake into blue and purple bands (the old iridescence).
   float steps = mix(12.0, 5.0, level / 4.0);
-  color = floor(color * steps + 0.5) / steps;
-  vec2 f = fract(px / block);
-  float edge = step(f.x, 1.0 / block) + step(f.y, 1.0 / block);
-  color += min(edge, 1.0) * 0.06 * level;
+  float l = dot(color, vec3(0.299, 0.587, 0.114));
+  float ql = floor(l * steps + 0.5) / steps;
+  color = clamp(color * (ql / max(l, 0.02)), 0.0, 1.0);
+  l = ql;
 
-  gl_FragColor = vec4(color, 1.0);
+  vec2 f = fract(px / block);
+  float edge = min(step(f.x, 1.0 / block) + step(f.y, 1.0 / block), 1.0);
+  float k = level / 4.0; // 0.25 (finest blocks) .. 1 (largest)
+  vec3 white = vec3(1.0);
+
+  if (uStyle < 0.5) {
+    // frost: a veil of white over softly desaturated blocks, white grid lines.
+    color = mix(vec3(l), color, 0.65);
+    color = mix(color, white, 0.10 + 0.14 * k);
+    color = mix(color, white, edge * 0.30);
+  } else if (uStyle < 1.5) {
+    // chalk: highlights burn out to white, shadows keep the lake's colour.
+    float hi = smoothstep(0.35, 0.85, l);
+    color = mix(color, white, hi * (0.55 + 0.35 * k));
+    color = mix(color, white, edge * 0.16);
+  } else if (uStyle < 2.5) {
+    // bone: near-monochrome warm white, darks pulled from the video.
+    vec3 bone = vec3(1.0, 0.97, 0.90) * (0.30 + 0.85 * l);
+    color = mix(color, bone, 0.80);
+    color = mix(color, white, edge * 0.22);
+  } else {
+    // snow: the video barely changes; blocks lighten as they grow.
+    color = mix(color, white, 0.06 + 0.22 * k * k);
+    color = mix(color, white, edge * 0.12);
+  }
+
+  gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }`
+
+export type TrailStyle = 'frost' | 'chalk' | 'bone' | 'snow'
+export const TRAIL_STYLES: readonly TrailStyle[] = ['frost', 'chalk', 'bone', 'snow']
 
 export interface PixelTrailOptions {
   /** Largest block size in CSS pixels. */
@@ -77,6 +108,8 @@ export interface PixelTrailOptions {
   radius?: number
   /** Fraction of the trail removed per 60fps frame (0..1); scaled to the real frame time. */
   fade?: number
+  /** How the broken-up blocks are coloured. */
+  style?: TrailStyle
 }
 
 const MASK_SCALE = 1 / 8 // the mask only needs to be coarse
@@ -103,7 +136,7 @@ export class PixelTrail {
     private video: HTMLVideoElement,
     options: PixelTrailOptions = {}
   ) {
-    this.opts = { tile: 48, radius: 90, fade: 0.03, ...options }
+    this.opts = { tile: 48, radius: 90, fade: 0.03, style: 'chalk', ...options }
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false })
     const ctx = this.mask.getContext('2d')
     if (!gl || !ctx) throw new Error('WebGL unavailable')
@@ -112,7 +145,7 @@ export class PixelTrail {
 
     this.program = link(gl, VERTEX, FRAGMENT)
     gl.useProgram(this.program)
-    for (const name of ['uVideo', 'uMask', 'uRes', 'uVideoSize', 'uTile'])
+    for (const name of ['uVideo', 'uMask', 'uRes', 'uVideoSize', 'uTile', 'uStyle'])
       this.uniforms[name] = gl.getUniformLocation(this.program, name)
 
     const buf = gl.createBuffer()
@@ -226,6 +259,7 @@ export class PixelTrail {
     gl.uniform2f(this.uniforms.uRes, this.canvas.width, this.canvas.height)
     gl.uniform2f(this.uniforms.uVideoSize, video.videoWidth, video.videoHeight)
     gl.uniform1f(this.uniforms.uTile, this.opts.tile * this.dpr)
+    gl.uniform1f(this.uniforms.uStyle, TRAIL_STYLES.indexOf(this.opts.style))
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
 }

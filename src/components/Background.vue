@@ -11,7 +11,7 @@
       tabindex="-1"
     >
       <source
-        :src="`${config.cloudinaryUrl}video/upload/f_auto,q_auto/lakehi.mp4`"
+        :src="`${config.cloudinaryUrl}video/upload/${config.videoTransform}/lakehi.mp4`"
         type="video/mp4"
       />
     </video>
@@ -24,7 +24,7 @@
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import config from '../config'
 import { prefersReducedMotion } from '../lib/motion'
-import { PixelTrail } from '../lib/pixelTrail'
+import { PixelTrail, TRAIL_STYLES, type TrailStyle } from '../lib/pixelTrail'
 
 const props = defineProps<{ isPlaying: boolean }>()
 const emit = defineEmits<{ 'is-ready': [] }>()
@@ -47,7 +47,10 @@ function startTrail() {
   const el = video.value
   if (!trailEnabled.value || trail || !el || !canvas.value) return
   try {
-    trail = new PixelTrail(canvas.value, el)
+    // ?trail=frost|chalk|bone|snow lets you compare the looks; chalk is the default.
+    const wanted = new URLSearchParams(location.search).get('trail')
+    const style = TRAIL_STYLES.find((s) => s === wanted) ?? 'chalk'
+    trail = new PixelTrail(canvas.value, el, { style: style satisfies TrailStyle })
     trail.renderOnce() // throws if the video can't be read (missing CORS)
     trailActive.value = true
     trail.wake()
