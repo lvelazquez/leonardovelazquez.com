@@ -1,140 +1,66 @@
 <template>
   <svg
-    class="loader-comet"
-    width="72"
-    height="72"
-    viewBox="0 0 64 64"
+    class="loader-grid"
+    width="56"
+    height="56"
+    viewBox="0 0 56 56"
     role="img"
     aria-label="Loading"
+    shape-rendering="crispEdges"
   >
-    <g
-      v-for="(tile, step) in RING"
-      :key="step"
-      :transform="`translate(${tile.x * TILE} ${tile.y * TILE})`"
-      :style="{ '--step': step }"
-      :class="`tile tile-${step}`"
-    >
-      <rect class="block block-large" width="15" height="15" />
-      <g class="block block-medium">
-        <rect v-for="(p, i) in MEDIUM" :key="i" :x="p.x" :y="p.y" width="7" height="7" />
-      </g>
-      <g class="block block-small">
-        <rect v-for="(p, i) in SMALL" :key="i" :x="p.x" :y="p.y" width="3" height="3" />
-      </g>
-    </g>
+    <rect
+      v-for="cell in CELLS"
+      :key="`${cell.col}-${cell.row}`"
+      class="cell"
+      :x="cell.col * PITCH"
+      :y="cell.row * PITCH"
+      width="16"
+      height="16"
+      :style="{ '--wave': cell.col + cell.row }"
+    />
   </svg>
 </template>
 
 <script setup lang="ts">
-// The pointer trail in miniature: a comet of square blocks circling a ring of tiles.
-// Each tile goes whole block -> halves -> quarters -> gone, the trail's three block sizes.
-const TILE = 16
-
-/** Ring of tiles on a 4x4 grid, in travel order. */
-const RING = [
-  { x: 0, y: 0 },
-  { x: 1, y: 0 },
-  { x: 2, y: 0 },
-  { x: 3, y: 0 },
-  { x: 3, y: 1 },
-  { x: 3, y: 2 },
-  { x: 3, y: 3 },
-  { x: 2, y: 3 },
-  { x: 1, y: 3 },
-  { x: 0, y: 3 },
-  { x: 0, y: 2 },
-  { x: 0, y: 1 },
-]
-const MEDIUM = [
-  { x: 0, y: 0 },
-  { x: 8, y: 0 },
-  { x: 8, y: 8 },
-]
-const SMALL = [
-  { x: 4, y: 0 },
-  { x: 12, y: 4 },
-  { x: 0, y: 8 },
-  { x: 8, y: 12 },
-]
+// A 3x3 grid of squares with a wave crossing it corner to corner.
+// `--wave` is the cell's diagonal (0-4): cells on one diagonal move together.
+const PITCH = 20
+const CELLS = [0, 1, 2].flatMap(row => [0, 1, 2].map(col => ({ col, row })))
 </script>
 
-<style scoped lang="scss">
-.loader-comet {
+<style scoped>
+.loader-grid {
   box-sizing: content-box;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
+  padding: var(--space-4);
   background: var(--color-panel);
 }
 
-.block {
+.cell {
   fill: var(--color-on-media);
-  opacity: 0;
-}
-
-/* Reduced motion: the comet holds still, head at the end of the top edge. */
-.tile-3 .block-large {
-  opacity: 1;
-}
-.tile-2 .block-medium {
-  opacity: 0.65;
-}
-.tile-1 .block-small {
-  opacity: 0.35;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tile .block {
-    animation: var(--duration-trail) var(--ease-linear) infinite;
-    animation-delay: calc(var(--duration-trail) * (var(--step) - 12) / 12);
-  }
-  .tile .block-large {
-    animation-name: large;
-  }
-  .tile .block-medium {
-    animation-name: medium;
-  }
-  .tile .block-small {
-    animation-name: small;
+  .cell {
+    animation: wave var(--duration-loop) var(--ease-linear) infinite;
+    /* Negative delay: the wave is already under way when the spinner appears. */
+    animation-delay: calc(var(--duration-loop) * (var(--wave) - 8) / 8);
   }
 }
 
-/* Hard cuts rather than fades, so the blocks stay crisp. */
-@keyframes large {
+@keyframes wave {
   0%,
-  16.6% {
-    opacity: 1;
-  }
-  16.7%,
+  60%,
   100% {
-    opacity: 0;
-  }
-}
-@keyframes medium {
-  0%,
-  16.6% {
-    opacity: 0;
-  }
-  16.7%,
-  41.6% {
-    opacity: 0.65;
-  }
-  41.7%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes small {
-  0%,
-  41.6% {
-    opacity: 0;
-  }
-  41.7%,
-  66.6% {
+    transform: scale(1);
+    fill: var(--color-on-media);
     opacity: 0.35;
   }
-  66.7%,
-  100% {
-    opacity: 0;
+  30% {
+    transform: scale(0.6);
+    fill: var(--color-accent);
+    opacity: 1;
   }
 }
 </style>

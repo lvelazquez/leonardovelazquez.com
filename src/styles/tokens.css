@@ -72,10 +72,7 @@
   --size-touch: 2.75rem;
   --size-navbar: 4rem;
   --size-panel: 18rem;
-  --radius-sm: 5px;
   --radius-md: 6px;
-  --radius-lg: 12px;
-  --radius-pill: 999px;
 
   /* ---- Layers ---- */
   --layer-debug: 1500; /* above the navbar, below the skip link */
@@ -117,8 +114,6 @@
   --motion-move: var(--duration-medium) var(--ease-smooth-out);
   --motion-reveal: var(--duration-slow) var(--ease-smooth-out);
   --stagger-step: 70ms;
-  /* One lap of the loader comet; matches the pointer trail's tail. */
-  --duration-trail: 1200ms;
 }
 
 @media (prefers-color-scheme: dark) {

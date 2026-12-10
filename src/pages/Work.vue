@@ -108,7 +108,6 @@ function onClose() {
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: var(--radius-lg);
   background: var(--color-media-fallback);
   cursor: pointer;
   transition: transform var(--motion-exit);
@@ -128,7 +127,6 @@ function onClose() {
     position: absolute;
     inset: 0;
     border: 3px solid var(--color-accent);
-    border-radius: inherit;
     opacity: 0;
     transition: opacity var(--motion-exit);
   }

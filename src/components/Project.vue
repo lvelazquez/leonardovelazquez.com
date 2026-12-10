@@ -228,7 +228,6 @@ function onStageClick(event: MouseEvent) {
       overflow: visible;
       margin-top: var(--space-7);
       border: var(--space-hairline) solid var(--color-panel-border);
-      border-radius: var(--radius-lg);
       background: var(--color-panel);
       backdrop-filter: blur(var(--blur-panel));
       visibility: visible;
@@ -282,7 +281,6 @@ function onStageClick(event: MouseEvent) {
   li {
     padding: var(--space-1) var(--space-3);
     border: var(--space-hairline) solid var(--color-panel-border);
-    border-radius: var(--radius-sm);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
   }
@@ -293,7 +291,6 @@ function onStageClick(event: MouseEvent) {
   width: 100%;
   height: 55vh;
   overflow: hidden;
-  border-radius: var(--radius-md);
   background-color: var(--color-control-surface);
   cursor: pointer;
   touch-action: pan-y;
@@ -337,7 +334,6 @@ function onStageClick(event: MouseEvent) {
   width: var(--size-touch);
   height: var(--size-touch);
   border: none;
-  border-radius: var(--radius-pill);
   color: var(--palette-ink);
   background-color: var(--color-control-surface);
   text-shadow: none;
@@ -374,7 +370,6 @@ function onStageClick(event: MouseEvent) {
   right: var(--space-3);
   bottom: var(--space-3);
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
   background: var(--color-panel);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
@@ -395,7 +390,6 @@ function onStageClick(event: MouseEvent) {
   padding: 0;
   overflow: hidden;
   border: 2px solid transparent;
-  border-radius: var(--radius-sm);
   background: var(--color-media-fallback);
   cursor: pointer;
   opacity: 0.55;
