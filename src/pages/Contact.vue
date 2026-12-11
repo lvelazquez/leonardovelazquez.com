@@ -29,11 +29,15 @@
   color: var(--color-on-surface);
   background-color: var(--color-surface);
   text-shadow: none;
-  padding-bottom: var(--space-10);
+  padding-bottom: calc(var(--space-10) + env(safe-area-inset-bottom));
 }
 
 .btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--size-touch);
   max-width: 10rem;
   padding: 10px var(--space-4);
   border: var(--space-hairline) solid var(--color-on-surface);
@@ -50,7 +54,8 @@
     color var(--motion-exit);
 }
 
-.btn:hover {
+.btn:hover,
+.btn:active {
   color: var(--palette-white);
   background-color: var(--color-accent-strong);
   border-color: var(--color-accent-strong);
@@ -63,25 +68,38 @@
   text-align: center;
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
-  font-size: var(--text-lg);
+  font-size: clamp(var(--text-sm), 4.6vw, var(--text-lg));
   overflow-wrap: anywhere;
   a {
+    display: inline-block;
+    padding-block: var(--space-2);
     text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 }
 
+/* Phones: two equal buttons side by side, sized for a thumb. */
 .banner-social-buttons {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  max-width: 24rem;
   margin: var(--space-6) auto 0;
-  li {
-    margin-bottom: var(--space-4);
+  .btn {
+    width: 100%;
+    max-width: none;
+    min-height: calc(var(--size-touch) + var(--space-2));
   }
   @media (min-width: media.$bp-ms) {
-    flex-direction: row;
+    display: flex;
     justify-content: center;
     gap: var(--space-5);
+    max-width: none;
+    .btn {
+      width: auto;
+      max-width: 10rem;
+      min-height: var(--size-touch);
+    }
   }
 }
 </style>

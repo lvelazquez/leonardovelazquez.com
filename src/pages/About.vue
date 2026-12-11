@@ -48,6 +48,27 @@ const experience = [
   margin-top: var(--space-6);
 }
 
+/* Phones: the copy sits on a frosted panel so it stays readable over the moving water. */
+@media (max-width: calc(media.$bp-ms - 1px)) {
+  .content-wrapper {
+    padding: var(--space-5) var(--space-4);
+    border: var(--space-hairline) solid var(--color-panel-border);
+    border-radius: var(--radius-md);
+    background: var(--color-panel);
+    backdrop-filter: blur(var(--blur-panel));
+    text-shadow: none;
+    p:last-child {
+      margin-bottom: 0;
+    }
+  }
+  .content-wrapper + .content-wrapper {
+    margin-top: var(--space-4);
+  }
+  .experience li:first-child {
+    border-top: none;
+  }
+}
+
 .current a {
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -61,7 +82,7 @@ h3 {
   display: flex;
   flex-direction: column;
   padding: var(--space-3) 0;
-  border-top: var(--space-hairline) solid currentColor;
+  border-top: var(--space-hairline) solid var(--color-caption-wash);
   @media (min-width: media.$bp-ms) {
     flex-direction: row;
     justify-content: space-between;

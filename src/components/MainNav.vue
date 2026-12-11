@@ -2,7 +2,7 @@
   <nav
     class="navbar"
     aria-label="Primary"
-    :class="{ 'navbar-hide': hidden }"
+    :class="{ 'navbar-hide': hidden && !isMenuOpen, 'menu-open': isMenuOpen }"
     @keydown.esc="closeMenu"
   >
     <div class="navbar-header">
@@ -11,7 +11,7 @@
       </nav-link>
       <div id="primary-menu" class="navbar-right" :class="{ 'navbar-collapse': !isMenuOpen }">
         <ul class="nav-list">
-          <li v-for="item in items" :key="item.id" class="nav-list-item">
+          <li v-for="(item, i) in items" :key="item.id" class="nav-list-item" :style="{ '--i': i }">
             <nav-link
               :to="item.id"
               class="nav-item"
@@ -21,7 +21,7 @@
               >{{ item.label }}</nav-link
             >
           </li>
-          <li class="nav-list-item">
+          <li class="nav-list-item" :style="{ '--i': items.length }">
             <a class="nav-item" :href="resumeLink" download="LeonardoVelazquezResume">
               <i class="icon-download-alt" aria-hidden="true"></i>
               Resume
@@ -34,10 +34,10 @@
         class="navbar-menu-btn"
         aria-controls="primary-menu"
         :aria-expanded="isMenuOpen"
-        aria-label="Menu"
+        :aria-label="isMenuOpen ? 'Close menu' : 'Menu'"
         @click="isMenuOpen = !isMenuOpen"
       >
-        <i class="icon-menu" aria-hidden="true"></i>
+        <i :class="isMenuOpen ? 'icon-close' : 'icon-menu'" aria-hidden="true"></i>
       </button>
     </div>
   </nav>
@@ -45,6 +45,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useScrollLock } from '../composables/useScrollLock'
 import NavLink from './NavLink.vue'
 import BrandLogo from './BrandLogo.vue'
 import type { SectionId } from '../lib/sections'
@@ -59,6 +60,7 @@ const items: { id: SectionId; label: string }[] = [
 ]
 
 const isMenuOpen = ref(false)
+useScrollLock(isMenuOpen, 'is-menu-open')
 
 function closeMenu() {
   isMenuOpen.value = false
@@ -77,12 +79,15 @@ function onNavigate(id: SectionId) {
   position: fixed;
   top: 0;
   width: 100%;
+  /* Clears a notch or status bar when the page runs edge to edge. */
+  padding-top: env(safe-area-inset-top);
   font-family: var(--font-display);
   text-transform: uppercase;
   z-index: 1000;
   color: var(--color-on-surface);
   background-color: var(--color-surface);
-  transform: translateY(0);
+  /* "none", not translateY(0): any transform would trap the fixed menu sheet inside the bar. */
+  transform: none;
   transition: transform var(--motion-enter);
 }
 
@@ -92,8 +97,16 @@ function onNavigate(id: SectionId) {
   transition: transform var(--motion-exit);
 }
 
-.navbar-collapse {
-  display: none;
+.navbar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--size-navbar-mobile);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  @media (min-width: media.$bp-ms) {
+    align-items: stretch;
+    min-height: 0;
+  }
 }
 
 .nav-list-item {
@@ -122,50 +135,118 @@ function onNavigate(id: SectionId) {
     }
   }
 
-  &:hover {
-    color: var(--color-on-hover-surface);
-    background-color: var(--color-hover-surface);
-    transition: background-color var(--motion-enter);
-  }
-}
-
-.nav-list {
-  display: block;
-  @media (min-width: media.$bp-ms) {
-    display: flex;
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-on-hover-surface);
+      background-color: var(--color-hover-surface);
+      transition: background-color var(--motion-enter);
+    }
   }
 }
 
 .navbar-logo {
   position: relative;
   display: inline-flex;
-  height: 100%;
   align-items: center;
-  padding: var(--space-3) 0 var(--space-3) var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) 0 var(--space-2) var(--space-4);
   font-weight: var(--weight-bold);
+  @media (min-width: media.$bp-ms) {
+    padding: var(--space-3) 0 var(--space-3) var(--space-3);
+  }
 }
 
 .navbar-menu-btn {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 1;
-  min-width: var(--size-touch);
-  height: var(--size-navbar);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--size-navbar-mobile);
+  height: var(--size-navbar-mobile);
+  padding: 0;
   border: none;
   font-size: var(--text-xl);
   cursor: pointer;
-  background-color: var(--color-surface);
+  background-color: transparent;
   color: var(--color-on-surface);
-  padding: var(--space-3);
+}
+
+/*
+ * Phones: the menu is a full-screen sheet under the bar, with big targets that
+ * slide in one after another. Hidden (not just transparent) while closed.
+ */
+@media (max-width: calc(media.$bp-ms - 1px)) {
+  .navbar-right {
+    position: fixed;
+    inset: calc(var(--size-navbar-mobile) + env(safe-area-inset-top)) 0 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-4) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+    background-color: var(--color-surface);
+    visibility: visible;
+    opacity: 1;
+    transition:
+      opacity var(--motion-enter),
+      visibility 0s;
+
+    &.navbar-collapse {
+      visibility: hidden;
+      opacity: 0;
+      transition:
+        opacity var(--motion-exit),
+        visibility 0s linear var(--duration-fast);
+    }
+  }
+
+  .nav-list-item {
+    border-bottom: var(--space-hairline) solid var(--color-panel-border-on-surface);
+
+    .nav-item {
+      min-height: calc(var(--size-touch) + var(--space-4));
+      padding: var(--space-4) var(--space-2);
+      font-size: var(--text-xl);
+      font-weight: var(--weight-semibold);
+      letter-spacing: var(--tracking-wide);
+      &.active {
+        color: var(--color-accent-text);
+        background-color: transparent;
+        &::after {
+          content: '';
+          width: var(--space-2);
+          height: var(--space-2);
+          margin-left: auto;
+          border-radius: 50%;
+          background: currentColor;
+        }
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-open .nav-list-item {
+      animation: slide-in var(--motion-move) backwards;
+      animation-delay: calc(var(--i) * var(--stagger-step));
+    }
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-4));
+  }
 }
 
 @media (min-width: media.$bp-ms) {
-  .navbar-right {
+  .nav-list {
+    display: flex;
+  }
+
+  .navbar-right,
+  .navbar-collapse {
     display: inline-flex;
     position: relative;
-    float: right;
-    height: 100%;
+    margin-left: auto;
     align-items: center;
     .nav-item {
       font-size: var(--text-xs);
@@ -174,10 +255,6 @@ function onNavigate(id: SectionId) {
 
   .navbar-menu-btn {
     display: none;
-  }
-
-  .navbar-collapse {
-    display: inline-flex;
   }
 }
 </style>

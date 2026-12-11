@@ -9,15 +9,18 @@
     @keydown.left.prevent="step(-1)"
     @keydown.right.prevent="step(1)"
   >
-    <button
-      ref="closeBtn"
-      type="button"
-      class="close-btn"
-      aria-label="Close project"
-      @click="emit('close')"
-    >
-      <i class="icon-close" aria-hidden="true"></i>
-    </button>
+    <div class="panel-bar">
+      <span class="panel-label" aria-hidden="true">{{ project.name }}</span>
+      <button
+        ref="closeBtn"
+        type="button"
+        class="close-btn"
+        aria-label="Close project"
+        @click="emit('close')"
+      >
+        <i class="icon-close" aria-hidden="true"></i>
+      </button>
+    </div>
 
     <div class="project-header" aria-live="polite">
       <Transition name="copy" mode="out-in">
@@ -97,7 +100,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch, nextTick } from 'vue'
+import { ref, reactive, computed, watch, nextTick, toRef } from 'vue'
+import { useScrollLock } from '../composables/useScrollLock'
 import projectData from '../data'
 import config from '../config'
 import Loader from './Loader.vue'
@@ -111,6 +115,9 @@ const props = defineProps<{
   origin?: { x: number; y: number } | null
 }>()
 const emit = defineEmits<{ close: [] }>()
+
+// The page behind the phone panel stays put (global.scss applies this on phones only).
+useScrollLock(toRef(props, 'isProjectModalOpen'), 'is-project-open')
 
 const currentImageIndex = ref(0)
 const transitionName = ref<'swap' | 'next' | 'prev'>('swap')
@@ -194,12 +201,13 @@ function onStageClick(event: MouseEvent) {
 /* Phones: a full-screen panel that grows out of the tapped tile. */
 .project-wrapper {
   position: fixed;
-  inset: var(--navbar-height, var(--size-navbar)) 0 0;
+  inset: var(--navbar-height, var(--size-navbar-mobile)) 0 0;
   z-index: 900;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-4);
+  padding: 0 var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
   background: var(--color-media-fallback);
+  text-shadow: none;
   visibility: hidden;
   opacity: 0;
   transform: scale(0.92);
@@ -227,9 +235,11 @@ function onStageClick(event: MouseEvent) {
       z-index: auto;
       overflow: visible;
       margin-top: var(--space-7);
+      padding: var(--space-4);
       border: var(--space-hairline) solid var(--color-panel-border);
       background: var(--color-panel);
       backdrop-filter: blur(var(--blur-panel));
+      text-shadow: var(--text-shadow-on-media);
       visibility: visible;
       opacity: 1;
       transform: none;
@@ -238,19 +248,48 @@ function onStageClick(event: MouseEvent) {
   }
 }
 
-.close-btn {
-  display: block;
-  margin-left: auto;
-  min-width: var(--size-touch);
-  min-height: var(--size-touch);
-  background: none;
-  border: none;
-  color: var(--color-on-media);
-  font-size: var(--text-sm);
-  cursor: pointer;
+/* Phones: a bar that stays at the top of the panel while it scrolls. */
+.panel-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 calc(-1 * var(--space-4)) var(--space-3);
+  padding-left: var(--space-4);
+  border-bottom: var(--space-hairline) solid var(--color-panel-border);
+  background: var(--color-media-fallback);
   @media (min-width: media.$bp-ms) {
     display: none;
   }
+}
+
+.panel-label {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+
+.close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: calc(var(--size-touch) + var(--space-2));
+  min-height: calc(var(--size-touch) + var(--space-2));
+  background: none;
+  border: none;
+  color: var(--color-on-media);
+  font-size: var(--text-md);
+  cursor: pointer;
 }
 
 .project-header {
@@ -290,6 +329,7 @@ function onStageClick(event: MouseEvent) {
   position: relative;
   width: 100%;
   height: 55vh;
+  height: min(55svh, 32rem);
   overflow: hidden;
   background-color: var(--color-control-surface);
   cursor: pointer;
@@ -337,7 +377,7 @@ function onStageClick(event: MouseEvent) {
   color: var(--palette-ink);
   background-color: var(--color-control-surface);
   text-shadow: none;
-  box-shadow: 0 var(--space-1) var(--space-3) var(--color-shadow);
+  box-shadow: 0 var(--space-1) var(--space-3) var(--color-shadow-on-media);
   cursor: pointer;
   transform: translateY(-50%);
   &.carousel-left {

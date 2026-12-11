@@ -53,6 +53,7 @@
 
   --color-panel: rgb(20 23 26 / 0.62);
   --color-panel-border: rgb(255 255 255 / 0.14);
+  --color-panel-border-on-surface: rgb(0 0 0 / 0.1);
   --color-tile-shade: rgb(0 0 0 / 0.88);
   --blur-panel: 14px;
 
@@ -71,6 +72,7 @@
   --space-hairline: 1px;
   --size-touch: 2.75rem;
   --size-navbar: 4rem;
+  --size-navbar-mobile: 3.5rem;
   --size-panel: 18rem;
   --radius-md: 6px;
 
@@ -127,5 +129,6 @@
     --color-danger: var(--palette-red-on-dark);
     --color-focus: #8ab4f8;
     --color-focus-halo: var(--palette-night);
+    --color-panel-border-on-surface: rgb(255 255 255 / 0.12);
   }
 }
