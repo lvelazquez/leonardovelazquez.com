@@ -59,18 +59,42 @@ withDefaults(
 }
 
 .header-logo {
+  align-items: center;
+  gap: var(--space-2);
   .logo {
-    width: 8vw;
-    height: 8vw;
-    max-width: var(--space-8);
+    flex: none;
+    width: 2rem;
+    height: 2rem;
   }
   .brand-title {
-    font-size: 5vw;
+    font-size: clamp(0.85rem, 3.9vw, 1.1rem);
     letter-spacing: 0.15px;
-    line-height: 0.8;
+    line-height: 0.9;
     text-shadow: none;
+    span:first-child {
+      margin-bottom: 0.15em;
+    }
   }
-  @media (min-width: media.$bp-sm) {
+  .sub-header {
+    font-size: 0.72em;
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-wide);
+    opacity: 0.75;
+  }
+  @media (min-width: media.$bp-ms) {
+    gap: 0;
+    .brand-title {
+      line-height: 0.8;
+      span:first-child {
+        margin-bottom: 0.1em;
+      }
+    }
+    .sub-header {
+      font-size: inherit;
+      font-weight: inherit;
+      letter-spacing: inherit;
+      opacity: 1;
+    }
     .brand-title {
       font-size: var(--text-xl);
     }
@@ -111,8 +135,12 @@ withDefaults(
   }
   .brand-title {
     text-align: center;
+    font-size: clamp(2rem, 10.5vw, var(--text-3xl));
     line-height: 1;
     margin-bottom: var(--space-4);
+    @media (min-width: media.$bp-ms) {
+      font-size: var(--text-3xl);
+    }
     span {
       margin: 0 auto;
       width: 100%;

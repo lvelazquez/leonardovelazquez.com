@@ -52,6 +52,8 @@ const items: { id: SectionId; label: string }[] = [
 
 .intro-container {
   display: flex;
+  width: max-content;
+  padding-inline: var(--space-4);
   position: absolute;
   transform: translate(-50%, -50%);
   top: 50%;
@@ -64,14 +66,16 @@ const items: { id: SectionId; label: string }[] = [
 .intro-nav {
   text-align: center;
   ul {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-2);
     width: 100%;
     white-space: nowrap;
-    display: none;
-    @media (min-width: media.$bp-ms) {
-      display: flex;
-    }
     li {
       flex: 1;
+      @media (max-width: calc(media.$bp-ms - 1px)) {
+        flex: none;
+      }
     }
     a {
       display: inline-block;
@@ -81,9 +85,28 @@ const items: { id: SectionId; label: string }[] = [
       color: var(--color-on-media);
       background: transparent;
       transition: background-color var(--motion-exit);
-      &:hover {
-        background: var(--color-hover-wash);
-        transition: background-color var(--motion-enter);
+      @media (hover: hover) {
+        &:hover {
+          background: var(--color-hover-wash);
+          transition: background-color var(--motion-enter);
+        }
+      }
+      /* Phones: compact outlined chips that fit one row. */
+      @media (max-width: calc(media.$bp-ms - 1px)) {
+        min-height: var(--size-touch);
+        padding: var(--space-3) var(--space-4);
+        border: var(--space-hairline) solid var(--color-caption-wash);
+        border-radius: 999px;
+        font-family: var(--font-display);
+        font-size: var(--text-xs);
+        font-weight: var(--weight-semibold);
+        letter-spacing: var(--tracking-wide);
+        text-transform: uppercase;
+        background: var(--color-panel);
+        backdrop-filter: blur(var(--blur-panel));
+        &:active {
+          background: var(--color-hover-wash);
+        }
       }
     }
   }
